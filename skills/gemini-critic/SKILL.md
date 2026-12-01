@@ -8,11 +8,12 @@ requires:
   env: [GEMINI_API_KEY]
   binaries: [python3]
 metadata:
-  version: "1.3"
+  version: "1.4"
   created: 2026-07-27
-  updated: 2026-08-04
+  updated: 2026-11-23
   author: Ability.ai
   changelog:
+    - "1.4: Default model -> gemini-4-neon at thinking level xhigh (gemini-pro-latest still resolved to gemini-3.1-pro-preview on 2026-11-23, a generation behind); script gains --thinking-level"
     - "1.3: Library port — env-only credentials (key-file fallback removed), requires: contract declared"
     - "1.2: Default model -> gemini-pro-latest (alias auto-tracking Google's newest flagship pro; resolved to gemini-3.1-pro-preview as of 2026-07-27 - 2.5-pro was two generations stale); verified thinkingBudget -1 works on 3.1-pro"
     - "1.1: Self-contained - bundled scripts/ask_gemini.py calls the Gemini REST API directly using the local gemini_api_key file (chmod 600, sourced from Corbin's aistudio MCP config); script is now the primary transport, MCP the fallback; smoke-tested end-to-end"
@@ -55,7 +56,7 @@ These rules are what make the second opinion worth having - breaking them defeat
 From the arguments (or the calling context), extract:
 - **The question/instruction** - required. If genuinely absent, stop and ask what to send.
 - **Material** - file paths, globs, or inline text. Optional (pure questions are fine).
-- **Model override** - a `model=...` token. Default: `gemini-pro-latest` (an alias that always resolves to Google's newest flagship pro model - never pin a versioned model as default; if the caller names a specific model, trust them and pass it through).
+- **Model override** - a `model=...` token. Default: `gemini-4-neon` at thinking level `xhigh` - the strongest generally available Gemini model as of 2026-11-23. It is pinned on purpose: the `gemini-pro-latest` alias lagged a full generation behind (still Gemini 3.1 Pro on that date). When Google ships a new generation, re-check the model list and move the pin in `scripts/ask_gemini.py`. If the caller names a specific model, trust them and pass it through.
 - **Optional flags the caller may request in plain words:** grounding via Google Search ("check against current sources"), a temperature, or a custom system prompt.
 
 ### Step 2: Assemble the material
@@ -74,11 +75,11 @@ Write the assembled prompt (question + inlined material) to a temp file in the s
 python3 ~/.claude/skills/gemini-critic/scripts/ask_gemini.py \
   --prompt-file <scratchpad>/gemini_prompt.md \
   [--system-file <scratchpad>/gemini_system.md] \
-  [--model <override>] [--search] [--temperature T] \
+  [--model <override>] [--thinking-level L] [--search] [--temperature T] \
   [--file <binary/media path>]...
 ```
 
-- **Model**: script defaults to `gemini-pro-latest` (auto-tracks the newest flagship pro); pass `--model` only on caller override. Never pass `--thinking-budget 0` - pro-tier models require thinking mode, and the default `-1` = unlimited/dynamic thinking is the point of this skill.
+- **Model**: script defaults to `gemini-4-neon` with `thinkingLevel: xhigh`; pass `--model` only on caller override (an overridden model gets dynamic thinking, `thinkingBudget: -1`, unless `--thinking-level` is passed too - not every model accepts `xhigh`). Never pass `--thinking-budget 0` - maximum thinking is the point of this skill.
 - **System prompt**: if the caller supplied framing (persona, rubric, role), write theirs exactly to the system file. Only if they gave a bare ask like "look at this with fresh eyes" use the default critic prompt:
   > You are an independent expert reviewer seeing this material for the first time. Be candid and specific. Lead with the most serious problems, ranked by severity. Point to exact locations. Say what is genuinely good only where it's load-bearing. No flattery, no hedging.
 - `--search`: only if the caller asked for grounding/fact-checking.
@@ -87,7 +88,7 @@ python3 ~/.claude/skills/gemini-critic/scripts/ask_gemini.py \
 
 The script resolves the key itself from the `GEMINI_API_KEY` env var - never inline the key in the command.
 
-If the call fails transiently (timeout, 5xx), retry once. If it fails again, report the exact error. **Fallback**: if `python3` or the script is unavailable but the `aistudio` MCP is connected, call `mcp__aistudio__generate_content` with the same prompt/system/model and `thinking_budget: -1`.
+If the call fails transiently (timeout, 5xx), retry once. If it fails again, report the exact error. **Fallback**: if `python3` or the script is unavailable but the `aistudio` MCP is connected, call `mcp__aistudio__generate_content` with the same prompt/system, model `gemini-4-neon` unless overridden, and `thinking_budget: -1`.
 
 ### Step 4: Return the answer
 
