@@ -17,8 +17,8 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 | `add-memory` | 1.1.1 | mirrored · abilities | Add a memory system to an agent — file awareness, knowledge graph, structured state, or multi-session tracking |
 | `add-pipeline` | 1.11 | mirrored · abilities | Scaffold a Trinity-compatible long-running pipeline inside any agent — creates projects/&lt;slug&gt;/{project.md, pipeline.yaml, instances/} |
 | `adjust-playbook` | 1.14.1 | mirrored · abilities | Modify an existing playbook based on conversation context or explicit instructions |
-| `agent-fleet-analysis` | 3.0 | mirrored · abilities | Audit a stack of automations and agents in ANY form — n8n workflow exports, a described list of Zapier or Make automations, LangChain/CrewAI |
-| `agent-fleet-migrate` | 1.4 | mirrored · abilities | Build the agents an agent-fleet-analysis work order calls for, and nothing else |
+| `agent-fleet-analysis` | 3.1 | mirrored · abilities | Audit a stack of automations and agents in ANY form — n8n workflow exports, a described list of Zapier or Make automations, LangChain/CrewAI |
+| `agent-fleet-migrate` | 1.5 | mirrored · abilities | Build the agents an agent-fleet-analysis work order calls for, and nothing else |
 | `apply-view` | 1.1 | library | The Trinity-native merge of a target-view proposal for installs without a git review flow (ruling 7) — validate the proposal against the tar |
 | `compile-view` | 1.1 | library | Compile a fleet's target view into a Trinity SystemManifest build artifact (build/<fleet>.system.yaml — Trinity's native format only, no inv |
 | `create-playbook` | 2.23 | mirrored · abilities | Create a new skill or playbook |
