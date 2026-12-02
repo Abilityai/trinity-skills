@@ -28,11 +28,17 @@ narration.json:
         (the HARD limit is always the next line's t — colliding speech fails the run)
 
 --music takes any audio FILE (this script sources nothing): it loops if shorter than the
-film, trims to it, fades in/out, and by default sidechain-ducks under the voice so speech
-stays clear. Generating/choosing the track is upstream — a music library, Suno, anything.
+film, trims to it, fades in/out, and by default sits low under the voice. The level is
+DESIGNED from the narration times, not reacted to: the bed stays down while a line is spoken
+and through ordinary pauses between lines, and comes up (slowly) only in gaps of --open-gap
+seconds or more (default 5). Generating/choosing the track is upstream — a music library, Suno, anything.
 
-Clips are cached in --clips DIR keyed on (voice, model, text): re-running after editing two
-lines regenerates two clips, not twenty-two. Requires: ffmpeg/ffprobe on PATH,
+--lufs N masters the finished mix to N LUFS integrated (plain gain + a true-peak limiter, no
+dynamic normaliser). The measured loudness is printed either way.
+
+Clips are cached in --clips DIR keyed on (voice, model, speed, text) and nothing else:
+re-running after editing two lines regenerates two clips, not twenty-two, and inserting,
+deleting or reordering lines regenerates none. Requires: ffmpeg/ffprobe on PATH,
 $ELEVENLABS_API_KEY (or --env pointing at a .env that has it). No pip packages.
 """
 
@@ -104,6 +110,15 @@ def trailing_silence(path):
     return 0.0
 
 
+def loudness(path):
+    """(integrated LUFS, loudness range LU, true peak dBTP) of a file's audio, EBU R128."""
+    err = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    tail = err[err.rfind("Summary:"):]
+    g = lambda k: float(re.search(k + r":\s+(-?[\d.]+)", tail).group(1))
+    return g("I"), g("LRA"), g("Peak")
+
+
 def tts(text, voice, model, api_key, prev_text=None, next_text=None, speed=1.0):
     """One ElevenLabs REST call. previous/next_text give the model prosody context so
     per-line clips don't all read like cold opens. speed (0.7-1.2) is the API's own pacing
@@ -144,7 +159,16 @@ def main():
                     help="music level, linear 0-1 (default 0.06 — background, matching the video pipelines)")
     ap.add_argument("--music-fade", type=float, default=3.0, help="music fade-in/out seconds (default 3)")
     ap.add_argument("--no-duck", action="store_true",
-                    help="disable sidechain ducking (default: music dips ~8-12dB while the voice speaks)")
+                    help="play the music at one level throughout (default: it sits lower under the voice)")
+    ap.add_argument("--duck", type=float, default=0.3,
+                    help="music level under the voice, as a fraction of --music-volume (default 0.3, about -10dB)")
+    ap.add_argument("--open-gap", type=float, default=5.0,
+                    help="voiceover gaps at least this long let the music come up to --music-volume "
+                         "(default 5s). Shorter pauses stay ducked: a bed that rises in every 3-4s pause "
+                         "between lines is heard as pumping (a listening audit said so at 3s)")
+    ap.add_argument("--lufs", type=float, default=None,
+                    help="master the final mix to this integrated loudness, e.g. -16 (plain gain + true-peak "
+                         "limiter). Default: no gain change; the measured loudness is printed either way")
     ap.add_argument("--max-speedup", type=float, default=1.0,
                     help="atempo cap to auto-fix collisions (e.g. 1.08). Default 1.0 = never alter pace; fix the words instead")
     ap.add_argument("--base-speedup", type=float, default=1.0,
@@ -195,7 +219,14 @@ def main():
     for i, ln in enumerate(lines):
         cache_id = f"{voice}|{model}|{ln['text']}" if speed == 1.0 else f"{voice}|{model}|{speed}|{ln['text']}"
         key = hashlib.sha1(cache_id.encode()).hexdigest()[:10]
-        clip = clips_dir / f"line_{i:02d}_{key}.mp3"
+        # The cache name is the content key ALONE. (It used to carry the line index, so
+        # inserting one line re-billed and re-rolled the duration of every later line.)
+        # Clips written under the old name are still found and reused.
+        clip = clips_dir / f"vo_{key}.mp3"
+        if not clip.exists():
+            legacy = sorted(clips_dir.glob(f"line_*_{key}.mp3"))
+            if legacy:
+                clip = legacy[0]
         if not clip.exists():
             print(f"  tts [{i+1}/{len(lines)}] {ln['text'][:64]}{'…' if len(ln['text']) > 64 else ''}")
             # eleven_v3 rejects previous/next_text outright (400 unsupported_model) —
@@ -256,22 +287,19 @@ def main():
     cmd = ["ffmpeg", "-y"]
     for c in clips:
         cmd += ["-i", str(c["path"])]
-    music_idx = film_idx = None
+    music_idx = None
     if args.music:
         if not Path(args.music).exists():
             sys.exit(f"music file not found: {args.music}")
         music_idx = len(clips)
         cmd += ["-stream_loop", "-1", "-i", args.music]   # loop forever; atrim below ends it
-    if args.film:
-        film_idx = len(clips) + (1 if args.music else 0)
-        cmd += ["-i", args.film]
 
     # tail-trim: cut each clip at EXACTLY the effective duration the fit report used — never
     # re-detect silence at render time. (silencedetect and silenceremove are different
     # detectors — absolute level vs windowed RMS — and on breathy v3 tails they disagree by
     # ~0.3s, which silently ate the min-gap guarantee. The measurement IS the trim.)
     # The 0.12s fade-out ending at the cut is the terminal declick: ElevenLabs clips sometimes
-    # end in a sharp click/chirp, and a hard cut also gives the sidechain release a cliff.
+    # end in a sharp click/chirp.
     # It rides mostly on the TAIL_KEEP silence, so it never audibly shortens speech.
     parts, labels = [], []
     for i, c in enumerate(clips):
@@ -289,33 +317,62 @@ def main():
         fade = min(args.music_fade, track_dur / 2)
         parts.append(f"[{music_idx}:a]atrim=0:{track_dur:.3f},volume={args.music_volume}"
                      f",afade=t=in:st=0:d={fade},afade=t=out:st={track_dur - fade:.3f}:d={fade}[bg]")
-        if args.no_duck:
-            parts.append(f"[vo][bg]amix=inputs=2:duration=first:normalize=0[mix]")
+        if not args.no_duck:
+            # Level curve designed from the narration times, not a compressor reacting to the
+            # voice. A sidechain compressor lets the bed back up in every pause between lines,
+            # which is heard as pumping, and at default gain staging it silently did nothing.
+            # Here the bed sits at --duck through speech AND ordinary pauses, and opens to
+            # full --music-volume only in gaps of --open-gap seconds or more: up over 1.2s
+            # after the voice stops, down over 1.2s to be low again before it returns.
+            talk = [(c["t"], c["t"] + c["dur"] / c["atempo"]) for c in clips]
+            edges = [(0.0, talk[0][0])] + [(talk[i][1], talk[i + 1][0]) for i in range(len(talk) - 1)] + [(talk[-1][1], track_dur)]
+            open_gaps = [(g0, g1) for g0, g1 in edges if g1 - g0 >= args.open_gap]
+            curve = f"volume={args.duck}"
+            for g0, g1 in open_gaps:
+                up, dn = g0 + 0.25, g1 - 0.35
+                curve += (f",volume='1+({1 / args.duck:.3f}-1)*min(1,max(0,(t-{up:.2f})/1.2))"
+                          f"*min(1,max(0,({dn:.2f}-t)/1.2))':eval=frame")
+            parts.append(f"[bg]{curve}[bgd]")
+            parts.append(f"[vo][bgd]amix=inputs=2:duration=first:normalize=0[mix]")
         else:
-            # duck the music by the voice's own level: dips ~10dB while speech plays, breathes
-            # back in gaps. level_sc=4 (+12dB) puts conversational VO RMS (~-41dB) well over
-            # the threshold — without it the compressor never triggers and the "duck" is silent.
-            parts.append(f"[vo]asplit=2[voM][voSC]")
-            parts.append(f"[bg][voSC]sidechaincompress=threshold=0.01:ratio=8:attack=25:release=600:level_sc=4[bgd]")
-            parts.append(f"[voM][bgd]amix=inputs=2:duration=first:normalize=0[mix]")
+            open_gaps = []
+            parts.append(f"[vo][bg]amix=inputs=2:duration=first:normalize=0[mix]")
         final = "[mix]"
     filtergraph = ";".join(parts)
 
-    if args.film:
-        cmd += ["-filter_complex", filtergraph,
-                "-map", f"{film_idx}:v", "-map", final,
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)]
-    else:
-        cmd += ["-filter_complex", filtergraph, "-map", final, "-c:a", "aac", "-b:a", "192k", str(out)]
-
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    # Mix to a WAV first, measure it, then encode: the loudness printed below is the loudness
+    # of what was delivered, and --lufs can master it with a plain gain (the dips and the
+    # silences survive; a dynamic normaliser would flatten them).
+    mix_wav = out.with_name(out.stem + ".mix.wav")
+    r = subprocess.run(cmd[:1] + ["-v", "error"] + cmd[1:] + ["-filter_complex", filtergraph, "-map", final,
+                                                            "-ar", "48000", "-ac", "2", str(mix_wav)],
+                       capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f"ffmpeg failed:\n{r.stderr[-2000:]}")
+    lufs_in, _, _ = loudness(mix_wav)
+    master = []
+    if args.lufs is not None:
+        master = ["-af", f"volume={args.lufs - lufs_in:.2f}dB,alimiter=limit=0.79:level=false"]
+    enc = ["ffmpeg", "-y", "-v", "error", "-i", str(mix_wav)]
+    if args.film:
+        enc += ["-i", args.film, "-map", "1:v", "-map", "0:a", "-c:v", "copy"]
+    enc += master + ["-c:a", "aac", "-b:a", "192k", "-ar", "48000"] + (["-movflags", "+faststart"] if args.film else []) + [str(out)]
+    r = subprocess.run(enc, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f"ffmpeg failed:\n{r.stderr[-2000:]}")
+    mix_wav.unlink()
+    lufs_out, lra, peak = loudness(out)
 
     print(f"\n  {out}  ({ffprobe_duration(out):.2f}s)")
     if args.music:
         print(f"  music: {Path(args.music).name} @ {args.music_volume}"
-              + (" (no ducking)" if args.no_duck else " (ducked under the voice)"))
+              + (" (one level throughout)" if args.no_duck else
+                 f" in open gaps, x{args.duck} under the voice and through pauses shorter than {args.open_gap:g}s"))
+        if not args.no_duck:
+            print("  music comes up in: " + (", ".join(f"{g0:.1f}-{g1:.1f}s" for g0, g1 in open_gaps) or "nowhere (no gap that long)"))
+    print(f"  loudness: {lufs_out:.1f} LUFS integrated, range {lra:.1f} LU, true peak {peak:.1f} dBTP"
+          + (f" (mastered to {args.lufs:g})" if args.lufs is not None else "  (pass --lufs -16 to master for upload)")
+          + ("" if peak <= -1.0 else "  <-- peak too hot"))
     if args.film:
         print("  verify: play the first 20s AND one late beat — a global offset is inaudible in a spot-check of one")
 

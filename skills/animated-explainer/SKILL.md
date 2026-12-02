@@ -9,10 +9,11 @@ requires:
   env: [ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID, PLAYWRIGHT_DIR]
   binaries: [node, python3, ffmpeg]
 metadata:
-  version: "1.26"
+  version: "1.27"
   created: 2026-07-15
   author: Ability.ai
   changelog:
+    - "1.27: Rigs fixed at the source instead of documented as traps, borrowing from the video-essay engine. shoot-beats.js seeks through the film's seek hook (exact) and names frames to the hundredth of a second - the scrub-click drift and the integer-second overwrite are gone. New check-film.js sweeps the whole film and reports a seek() that does not paint synchronously (the stale-frame export trap), near-empty stretches and long stills. voice-film.py - clip cache keyed on content alone (inserting a line no longer re-bills and re-rolls every later line; old caches still hit), music level designed from the narration times instead of a sidechain compressor (which pumped, and at default gain did nothing), loudness measured on every render with --lufs to master. New audit-audio.py - a Gemini listening pass for what measurement cannot catch (clipped words, end-of-line clicks, pumping). Storyboard step gains a cut list, reading time, a change-rate rule and a go-ahead on the captions before the build"
     - "1.26: Promoted to the public trinity-skills library — declared requires:/argument-hint, documented cold-start behavior for the optional ElevenLabs keys (the film itself needs no credentials; only the Step 11 voiced export does), skill-relative script paths, sibling-skill references made optional, and build provenance genericized for a public repo"
     - "1.25: WSC caption-band trap (multi-agent concepts film): the caption-safe world-y rule (cy + (0.79-0.5)/z) ignores the world-scale inset (WSC 0.875), so bottom-row structures thought cropped at z 1.2-1.4 render straight under the captions in every mildly-zoomed shot; fix = include WSC in the safe-y math, or focus-dim the bottom row during chapters where it is furniture (reference.md → Layout traps)"
     - "1.24: Standing-fixture accumulation trap (user-reported on the BE intelligence-layer film): in films that BUILD UP a persistent world (stack/map films), each chapter's vignette furniture (annotation chips, helper persons, shelf labels, dashed marks) silently accumulates into overlap clutter by the late chapters — and every per-beat review passes because each chapter looks fine in ITS OWN frames. Rule: transient annotations fade when their chapter ends (keep only core structures); verify by reviewing LATE-chapter frames for accumulated fixtures and transition midpoints, not just each chapter's own beats. Also: if a closing frame draws a boundary (ownership/sovereignty metaphor), assert every fixture's extents sit INSIDE it — side panels poking through the frame edge break the metaphor"
@@ -75,8 +76,8 @@ driven by live data**.
 | Brand tokens | the product's `globals.css` / theme file | ✅ | ❌ |
 | Working film | `<scratch>/film.html` (standalone, no build) | ✅ | ✅ |
 | Shipped component | product repo `components/**/explainer.tsx` | ✅ | ✅ |
-| Verification rigs | `scripts/shoot-beats.js`, `scripts/check-page.js` (this skill) | ✅ | ❌ |
-| Export rigs | `scripts/export-film.js`, `scripts/voice-film.py` (this skill) | ✅ | ❌ |
+| Verification rigs | `scripts/shoot-beats.js`, `scripts/check-film.js`, `scripts/check-page.js` (this skill) | ✅ | ❌ |
+| Export rigs | `scripts/export-film.js`, `scripts/voice-film.py`, `scripts/audit-audio.py` (this skill) | ✅ | ❌ |
 | Narration script | `<film dir>/narration.json` (timed lines, next to the film) | ✅ | ✅ |
 | Voiced export | `<film dir>/export/` — MP4 stamp + `vo_clips/` TTS cache | ✅ | ✅ |
 
@@ -85,6 +86,7 @@ driven by live data**.
 | Skill | When |
 |---|---|
 | a site-publishing skill | Final step, only if the film ships to a live site and the user has asked for a deploy. Optional — this skill never requires it. |
+| a documentary / video-essay skill (if your workspace has one) | The other direction: a film from this skill can be one sequence inside a longer narrated documentary. Export it silent (Step 11, part 1) and hand the MP4 over as a clip — the documentary supplies the voice. |
 
 ## Credentials & cold start
 
@@ -96,6 +98,7 @@ voiced export (Step 11) reads any:
 | `ELEVENLABS_API_KEY` | Step 11 TTS narration | Fail fast with `ELEVENLABS_API_KEY not set — add it to this agent's credentials`; every earlier step still runs, and the silent MP4 export is unaffected. |
 | `ELEVENLABS_VOICE_ID` | default voice for Step 11 | Optional — `voice_id` in `narration.json` or `--voice` overrides it. Absent with no override → the tool stops and names the three ways to supply it. |
 | `PLAYWRIGHT_DIR` | pointing the render scripts at an existing playwright install | Optional — the scripts resolve playwright from the caller's cwd first, then this variable, then the skill directory. |
+| `GEMINI_API_KEY` | Step 11 listening audit (`audit-audio.py`) | Optional — without it the audit is skipped. Deliver on measurements and say plainly that nobody has listened to the mix. |
 
 Script paths below are relative to **this skill's directory**; run them from there, or
 prefix with the directory the skill was injected into.
@@ -221,6 +224,19 @@ the reasoning. Note precisely **what is verbatim and what you compose** — and 
 Problem → question → commitment → reality → *"but does that prove anything?"* → mechanism →
 payoff. Write the captions first: **if the captions alone tell the story, the film will work.**
 
+Three checks on the storyboard before it is built:
+- **A cut list.** Name the three to five true, interesting things about the system that are
+  NOT in this film, and why. Without it an explainer becomes a tour of every component.
+- **Reading time.** A caption stays up about one second per three words after it stops
+  moving. A twelve-word caption in a three-second beat is not read; shorten the caption or
+  lengthen the beat now, not after the voice collides with it.
+- **Something changes every 3-6 seconds.** A beat where the picture only holds while the
+  caption explains is a slide. `check-film.js` (Step 7) reports every still stretch, but the
+  cheap place to fix one is here.
+
+**Show the person the captions-only storyboard and get a go-ahead before building.** A
+change of story costs minutes at this point and a rebuild after Step 6.
+
 **Decide the caption mode now, not at export time:**
 - **Voiced film planned** (the usual case) → **one caption line, one font, verbatim what the
   voice will say.** Viewers read while they listen; a second font or diverging text reads as
@@ -242,11 +258,19 @@ a re-authoring of every beat. Recipe: `reference.md` → *Film skeleton*.
 ### Step 7 — Verify every beat
 
 ```bash
-node scripts/shoot-beats.js film.html 154 "5,20,45,70,100,140"   # scrub + shoot each beat
+node scripts/check-film.js  film.html                            # whole-film sweep: seek contract, empty stretches, long stills
+node scripts/shoot-beats.js film.html 154 "5,20,45,70,100,140"   # exact frame at each beat (through the seek hook)
 node scripts/check-page.js  film.html                            # themes, overflow, JS errors
 ```
-**Delete old screenshots before every shoot** (`rm -f shot_*.png`) — stale frames polluted
-three separate reviews and produced two phantom "bugs".
+`check-film.js` first: it takes seconds and tells you where to look. Every line it prints is
+either fixed or explained (a held closing card is a deliberate still; three seconds of
+nothing between two acts is not). A `SEEK` line must be fixed before any export.
+
+`shoot-beats.js` seeks through `window.__films[id].seek(t)`, so the frame is the time you
+asked for, and it clears its output folder on every run. Shoot the **middle of every
+transition** and the **late chapters** as well as each beat's centre — dead air and
+accumulated clutter live there. If it prints `NO SEEK HOOK`, it has fallen back to clicking
+the scrub bar: those frames are approximate, so do not settle a timing question with them.
 
 Look at every frame. Then measure anything numeric (see `reference.md` → *Measuring*).
 
@@ -293,11 +317,16 @@ python3 scripts/voice-film.py narration.json --film film_silent.mp4 --report-onl
 python3 scripts/voice-film.py narration.json --film film_silent.mp4 -o film_voiced.mp4
 
 # Optional: background music under the voice — any audio file; it loops/trims to the film,
-# fades in/out, and sidechain-ducks ~10dB while the voice speaks (--no-duck to disable).
+# fades in/out, and sits ~10dB lower under the voice and through ordinary pauses, coming up
+# only in gaps of 5s or more (--duck / --open-gap to taste, --no-duck for one flat level).
 # Sourcing the track is upstream of this skill: a music library or a generative
 # music service. This skill never sources audio; it only places what you give it.
+# --lufs -16 masters the mix for upload (the measured loudness is printed either way).
 python3 scripts/voice-film.py narration.json --film film_silent.mp4 \
-    --music bg.mp3 --music-volume 0.06 -o film_voiced.mp4
+    --music bg.mp3 --music-volume 0.06 --lufs -16 -o film_voiced.mp4
+
+# 5. Listen. The builder cannot hear; a Gemini model can (optional, needs GEMINI_API_KEY).
+python3 scripts/audit-audio.py film_voiced.mp4
 ```
 
 Rules that make this work (paid for on the Trinity export — details in `reference.md` →
@@ -321,10 +350,19 @@ Rules that make this work (paid for on the Trinity export — details in `refere
 - **Verify placement objectively**: the fit report proves fit, not placement — after muxing,
   run silence-detection over the output and diff speech onsets against `narration.json` times
   (expect two benign artifacts: back-to-back lines merge, and a breath fires ~0.5s early).
-- **Verify ducking by measurement, not by ear**: compare `volumedetect` mean levels of a
-  speech span against a voiceover gap. Speech span ≈ voice-only level (music adds ≤3dB);
-  gap shows the music at full background level. A "duck" that measures 0dB is the
-  sidechain-threshold trap (`reference.md` → *Voiced export* → Traps).
+- **The music level is designed, not reactive.** The render prints the gaps where the bed
+  comes up; read that list — it should name the film's real pauses (an act change, the closing
+  card), not every breath between lines. To confirm, compare `volumedetect` mean levels: a
+  speech span on the music mix ≈ the same span on a no-music mux, and an open gap shows the
+  bed at full level.
+- **Loudness.** Every render prints integrated LUFS and true peak. A raw TTS mix sits around
+  -24 LUFS — quiet next to anything else in a feed. Pass `--lufs -16` for a file that will be
+  uploaded.
+- **Measurements pass; ears still fail things.** Run `audit-audio.py` on the voiced MP4 and
+  read its notes: a clipped last word, a click on a line end, a mispronounced name, a bed that
+  fights the voice. Check each claim against a measurement before changing the mix — the model
+  over-reports — fix what is plainly broken, and pass taste calls to the person. No key: say
+  that nobody has listened to it.
 - Requires: `ffmpeg` on PATH, playwright resolvable (cwd / `$PLAYWRIGHT_DIR`),
   `$ELEVENLABS_API_KEY` (or `--env /path/to/.env`), and a voice id (`voice_id` in
   narration.json, `--voice`, or `$ELEVENLABS_VOICE_ID`).
@@ -355,12 +393,17 @@ Rules that make this work (paid for on the Trinity export — details in `refere
 - [ ] One real worked example, verbatim, with sourcing disclosed
 - [ ] No un-disclosed scale mixing; no fabricated statements or metrics
 - [ ] The unfinished part is visibly unfinished
+- [ ] Storyboard has a cut list; captions fit their reading time; the person agreed to the
+      captions-only storyboard before the build
+- [ ] `check-film.js` clean, or each remaining line explained
 - [ ] Every beat screenshotted and reviewed; every computed value measured
 - [ ] Component reads live data (change the data → the film changes)
 - [ ] Build passes; real page driven; scrubbing verified
 - [ ] Working source saved somewhere durable, not a scratchpad
 - [ ] (If exporting) narration fits: 0 collisions in the fit report; onsets verified against
       `narration.json` after the mux; the stamp's date disclosed wherever the video is posted
+- [ ] (If exporting) loudness line read, `--lufs` used for an upload; listening audit read —
+      or its absence stated
 - [ ] (If verbatim mode) captions ⇄ narration parity: 0 mismatches, checked by script — and
       every caption trim re-rendered the silent MP4, not just the audio
 
