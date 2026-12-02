@@ -6,7 +6,7 @@ argument-hint: "<system or topic to explain> [--reference <video-url>] [--data <
 allowed-tools: Read, Write, Edit, Bash, Glob, Grep, Skill, AskUserQuestion, WebFetch
 user-invocable: true
 requires:
-  env: [ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID, PLAYWRIGHT_DIR]
+  env: [ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID, PLAYWRIGHT_DIR, GEMINI_API_KEY]
   binaries: [node, python3, ffmpeg]
 metadata:
   version: "1.27"

@@ -61,7 +61,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("media", help="the voiced MP4 (or any audio file)")
     ap.add_argument("--env", default=None, help="path to a .env with GEMINI_API_KEY")
-    ap.add_argument("--model", default=None, help="Gemini model id (default: $GEMINI_AUDIT_MODEL or gemini-4-neon)")
+    ap.add_argument("--model", default=None, help="Gemini model id (default: gemini-4-neon)")
     ap.add_argument("-o", "--out", default=None, help="where to write the notes (default: <media>.audit.md)")
     args = ap.parse_args()
 
@@ -71,7 +71,7 @@ def main():
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         sys.exit("GEMINI_API_KEY not set — the listening audit is skipped. Deliver on measurements only and say the mix was not checked by ear.")
-    model = args.model or os.environ.get("GEMINI_AUDIT_MODEL", "gemini-4-neon")
+    model = args.model or "gemini-4-neon"
     media = Path(args.media)
     if not media.exists():
         sys.exit(f"not found: {media}")
