@@ -3,8 +3,9 @@ name: skill-builder
 description: Expert guide for creating Claude Code skills. Use when user wants to create a new skill, build a skill, design a slash command, or needs help with SKILL.md files, frontmatter, or skill structure. Also use when reviewing or improving existing skills.
 category: workspace
 metadata:
-  version: "1.0"
+  version: "1.0.1"
   changelog:
+    - "1.0.1: Dynamic-context examples are written with a space after the exclamation mark (! `cmd`), and the guide says why. OpenCode ran them (gh pr diff, gh pr diff --name-only) as shell commands every time this guide loaded, because it runs the syntax anywhere in a skill's text (library validator rule shell-line)"
     - "1.0: Promoted to trinity-skills library (2026-08-04)"
 ---
 
@@ -121,7 +122,9 @@ Running `/fix-issue 123` gives Claude: "Fix GitHub issue 123 following our codin
 
 ## Dynamic Context Injection
 
-The `!`command`` syntax runs shell commands before sending to Claude:
+An exclamation mark written directly against a backticked command (shown below as ! `command`) runs that shell command before the skill is sent to Claude, and the command's output takes its place.
+
+**The space after the exclamation mark in these examples is deliberate.** This guide is itself a skill, and some runtimes (OpenCode among them) run the syntax wherever it appears in a skill's text, examples and code blocks included, before the model reads it. With the space, loading this guide runs nothing. In a skill you write for Claude Code, leave the space out: the exclamation mark goes straight against the opening backtick. Leave the syntax out of a skill that must also run on OpenCode under Trinity, which refuses an OpenCode turn whose skill carries it.
 
 ```yaml
 ---
@@ -132,8 +135,8 @@ agent: Explore
 ---
 
 ## Pull request context
-- PR diff: !`gh pr diff`
-- Changed files: !`gh pr diff --name-only`
+- PR diff: ! `gh pr diff`
+- Changed files: ! `gh pr diff --name-only`
 
 ## Your task
 Summarize this pull request...

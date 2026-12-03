@@ -83,8 +83,8 @@ metadata:
 ## Quick Reference: Dynamic Context
 
 ```markdown
-Current branch: !`git branch --show-current`
-Recent commits: !`git log --oneline -5`
+Current branch: ! `git branch --show-current`
+Recent commits: ! `git log --oneline -5`
 ```
 
-Commands in `!`backticks`` run before skill loads.
+An exclamation mark written directly against a backticked command runs that command before the skill loads. The space after the exclamation mark above is deliberate, so that this file runs nothing when it is read; in your skill, leave it out.
