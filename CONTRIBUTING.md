@@ -87,6 +87,10 @@ Rules:
 
 The runtime fills `$0`, `$1`, `$2` … anywhere in a `SKILL.md` body — code blocks included — with the words the skill was invoked with. A skill called with arguments therefore runs with `awk '{print $2}'` or a shell function's `"$1"` silently rewritten. The validator fails any bare dollar-digit in the body (rule `arg-substitution`). Write shell positionals as `${1}`, awk fields as `$(2)`, the intended argument placeholder as `$ARGUMENTS` / `$ARGUMENTS[0]`, and prices as `USD 0.07`. Frontmatter is not substituted and is not checked.
 
+### No exclamation mark against a backtick
+
+OpenCode runs an exclamation mark followed directly by a backtick-quoted span as a shell command before the model is called. A skill invoked as `/name` is such a command, and the match runs anywhere in the SKILL.md body: prose, examples, code blocks, and across line breaks up to the next backtick, so an exclamation mark quoted as code in a sentence runs whatever text follows it. No guardrail hook sees these commands, and Trinity refuses an OpenCode turn whose skill carries one. The validator fails the sequence in every text file of a skill, frontmatter and reference files included (rule `shell-line`, OpenCode's own regex). To document Claude Code's dynamic-context syntax, put a space after the exclamation mark (! `git status`) and say that the space is deliberate, as `skill-builder` does. To name the character, write "exclamation mark", or quote it inside a longer span such as `!.claude/settings.json`.
+
 ## Credentials
 
 1. **Env vars are the only credential interface.** Skills read named env keys — never credential files, never interactive auth (`gcloud auth login`, browser OAuth); the consuming agent may be headless. If a tool demands a credential *file*, materialize it from the env var at runtime.

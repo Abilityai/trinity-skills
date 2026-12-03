@@ -37,6 +37,13 @@ NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 ENV_KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,63}$")
 MIRROR_RE = re.compile(r"^(abilities)@[0-9a-f]{7,40} \S+$")  # authoring sources: the abilities marketplace, the Tandem Blueprint (Architect skills)
 VERSION_RE = re.compile(r"^\d+\.\d+(\.\d+)?$")
+# OpenCode runs every exclamation-mark-backtick sequence in a command template as a shell
+# command before the model is called, and a skill invoked as /name is a command whose template
+# is the SKILL.md body: prose and code blocks alike, matched across line breaks, no guardrail
+# hook in the way (opencode v1.18.32 config/markdown.ts SHELL_REGEX). Same regex, backtick
+# written as \x60 so this file does not match itself. Checked in every text file of a skill,
+# frontmatter included, so a reference file pasted into a template stays safe too.
+SHELL_LINE_RE = re.compile(r"!\x60([^\x60]+)\x60")
 DOLLAR_DIGIT_RE = re.compile(r"(?<![\\$])\$\d+")
 # `canon:` entries are domain ids from the canon's domains.yaml map —
 # lowercase kebab-case, the same shape as a skill name.
@@ -327,6 +334,11 @@ def validate_skill(d):
             m = pat.search(s)
             if m:
                 fail("secrets", f"secret-looking literal in {p.relative_to(d)}: {m.group()[:12]}…")
+        for m in SHELL_LINE_RE.finditer(s):
+            lineno = s.count("\n", 0, m.start()) + 1
+            fail("shell-line", f"{p.relative_to(d)} line {lineno}: {m.group()[:40]!r} runs as a shell command "
+                 f"on OpenCode before the model is called — put a space after the exclamation mark, or "
+                 f"describe the syntax in words")
         for pat in ENV_REF_PATTERNS:
             referenced.update(pat.findall(s))
         for pat in ENV_ASSIGN_PATTERNS:
