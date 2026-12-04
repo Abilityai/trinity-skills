@@ -45,6 +45,32 @@ VERSION_RE = re.compile(r"^\d+\.\d+(\.\d+)?$")
 # frontmatter included, so a reference file pasted into a template stays safe too.
 SHELL_LINE_RE = re.compile(r"!\x60([^\x60]+)\x60")
 DOLLAR_DIGIT_RE = re.compile(r"(?<![\\$])\$\d+")
+# OpenCode also reads a file named with an at sign in a command's text into the turn, with no
+# tool call and so no guardrail hook (opencode v1.18.32 config/markdown.ts FILE_REGEX), and
+# Trinity refuses an OpenCode turn whose skill names a file that exists in the workspace. Same
+# pattern as Trinity's opencode_authority._TEMPLATE_FILE_RE: JavaScript's \w (ASCII) spelled
+# out, and its \s as the explicit set below, since Python's own classes differ. Checked in the
+# SKILL.md body, the text Trinity hands OpenCode as the template. CI cannot see a workspace, so
+# a match fails only when its name could be a file: path-shaped (a dot or a slash, letters,
+# digits, _ - . / and an optional ~/ prefix) or a common extensionless file name. An email
+# (letter before the at sign), a handle (@abilityai), CSS (@media) and anything quoted directly
+# after a backtick (`@STATUS.md`) do not fail.
+_JS_WS = ("\t\n\x0b\x0c\r \u00a0\u1680" + "".join(chr(c) for c in range(0x2000, 0x200B))
+          + "\u2028\u2029\u202f\u205f\u3000\ufeff")
+FILE_REF_RE = re.compile(r"(?<![A-Za-z0-9_\x60])@(\.?[^" + re.escape(_JS_WS) + r"\x60,.]*(?:\.[^"
+                         + re.escape(_JS_WS) + r"\x60,.]+)*)")
+FILE_REF_PATH_RE = re.compile(r"^(?:~/)?[A-Za-z0-9_./-]+$")
+FILE_REF_BARE_NAMES = {"Makefile", "Dockerfile", "Procfile", "Justfile", "Gemfile", "LICENSE", "README"}
+
+
+def file_ref_names(body):
+    """(offset, name) for each at-sign file reference OpenCode could read in."""
+    for m in FILE_REF_RE.finditer(body):
+        name = m.group(1)
+        if name and FILE_REF_PATH_RE.match(name) and ("." in name or "/" in name or name in FILE_REF_BARE_NAMES):
+            yield m.start(), name
+
+
 # `canon:` entries are domain ids from the canon's domains.yaml map —
 # lowercase kebab-case, the same shape as a skill name.
 CANON_DOMAIN_RE = NAME_RE
@@ -278,6 +304,12 @@ def validate_skill(d):
             fail("arg-substitution", f"SKILL.md body line {lineno}: bare {m.group()!r} is replaced by the "
                  f"invocation's arguments at run time — use ${{N}} (shell), $(N) (awk), or spell out the amount")
             break
+    body_line0 = text.count("\n", 0, len(text) - len(_body))
+    for off, ref in file_ref_names(_body):
+        lineno = body_line0 + _body.count("\n", 0, off) + 1
+        fail("file-include", f"SKILL.md line {lineno}: '@{ref}' — OpenCode reads a file named this way into the "
+             f"turn with no guardrail check, and Trinity refuses the skill when the file exists. Tell the agent to "
+             f"read the file with its read tool, or quote the name right after a backtick (`@{ref}`)")
     desc = fm.get("description")
     if not isinstance(desc, str) or len(desc.strip()) < DESCRIPTION_MIN_CHARS:
         fail("frontmatter", f"description missing or under {DESCRIPTION_MIN_CHARS} chars")
