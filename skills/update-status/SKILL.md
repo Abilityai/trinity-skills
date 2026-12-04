@@ -12,8 +12,9 @@ allowed-tools:
 requires:
   binaries: [git]
 metadata:
-  version: "1.0"
+  version: "1.0.1"
   changelog:
+    - "1.0.1: init describes the CLAUDE.md import line in words instead of quoting it bare — OpenCode reads a file named with an at sign in a command's text into the turn with no guardrail check, so Trinity refuses /update-status on OpenCode once STATUS.md exists (trinity-enterprise#1492)"
     - "1.0: Authored in trinity-skills (2026-10-08) — STATUS.md as the agent's carried-forward judgment; run history deliberately left to the platform"
 ---
 
@@ -133,17 +134,9 @@ One line in the run's result: `Status updated — N open loops (M new, K closed)
 ## Mode: init
 
 1. If `STATUS.md` is missing, create it from the template with every section present and the bullets empty. Write `- (none yet)` rather than leaving headings bare.
-2. If `CLAUDE.md` has no `@STATUS.md` line, append:
+2. If `CLAUDE.md` has no `@STATUS.md` line, append a `## Status` section to it: the heading, a blank line, the import line `@STATUS.md` on a line of its own, a blank line, and the sentence `At the end of any run that changed something the next run should know, run /update-status.`
 
-   ```markdown
-   ## Status
-
-   @STATUS.md
-
-   At the end of any run that changed something the next run should know, run `/update-status`.
-   ```
-
-   If the line is already there, change nothing.
+   If the line is already there, change nothing. (The import line is described here rather than shown as a block on purpose: OpenCode reads any file named with a bare at sign in a skill's text into the turn, with no guardrail check, so Trinity refuses the skill on OpenCode while `STATUS.md` exists.)
 3. Report what was created or added, or `Already set up.`
 
 `init` is the only mode that touches `CLAUDE.md`, and only to add those lines once.

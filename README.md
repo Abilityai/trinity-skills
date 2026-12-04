@@ -13,7 +13,7 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 
 | Skill | Version | Origin | Description |
 |---|---|---|---|
-| `add-git-sync` | 1.4 | mirrored · abilities | Add git-as-state hooks to an agent — auto-commits on Stop, rebases on SessionStart, snapshots on PreCompact |
+| `add-git-sync` | 1.4.1 | mirrored · abilities | Add git-as-state hooks to an agent — auto-commits on Stop, rebases on SessionStart, snapshots on PreCompact |
 | `add-memory` | 1.1.1 | mirrored · abilities | Add a memory system to an agent — file awareness, knowledge graph, structured state, or multi-session tracking |
 | `add-pipeline` | 1.11 | mirrored · abilities | Scaffold a Trinity-compatible long-running pipeline inside any agent — creates projects/&lt;slug&gt;/{project.md, pipeline.yaml, instances/} |
 | `adjust-playbook` | 1.14.1 | mirrored · abilities | Modify an existing playbook based on conversation context or explicit instructions |
@@ -21,7 +21,7 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 | `agent-fleet-migrate` | 1.5 | mirrored · abilities | Build the agents an agent-fleet-analysis work order calls for, and nothing else |
 | `apply-view` | 1.1 | library | The Trinity-native merge of a target-view proposal for installs without a git review flow (ruling 7) — validate the proposal against the tar |
 | `compile-view` | 1.1 | library | Compile a fleet's target view into a Trinity SystemManifest build artifact (build/<fleet>.system.yaml — Trinity's native format only, no inv |
-| `create-playbook` | 2.23 | mirrored · abilities | Create a new skill or playbook |
+| `create-playbook` | 2.23.1 | mirrored · abilities | Create a new skill or playbook |
 | `reconcile-fleet` | 1.2 | library | The Architect's scheduled tick — fetch the fleet's target view at a sha, observe the live fleet over Trinity MCP (agents, kinds, library ski |
 | `subscribe` | 1.2 | library | Connect a resident Architect (agent-builder on a customer instance, a Regent on the control plane) to the hosted Architect — print the exact |
 | `validate-pipeline` | 1.3 | mirrored · abilities | Lint a pipeline.yaml — schema check, DAG acyclicity, referenced-skill existence, precondition kind registration |
@@ -83,9 +83,9 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 |---|---|---|---|
 | `declare-schedules` | 1.1 | library | Reconcile this agent's repo template.yaml `schedules:` block against its live Trinity schedules so the repo declares exactly what runs - eve |
 | `self-diagnostic` | 1.0 | library | Run self-diagnostics on the agent to verify skills, commands, agents, and dependencies are working |
-| `skill-builder` | 1.0 | library | Expert guide for creating Claude Code skills |
+| `skill-builder` | 1.0.1 | library | Expert guide for creating Claude Code skills |
 | `update-dashboard` | 1.1 | library | Refresh an agent's business metrics in one pass — compute every metric declared in template.yaml metrics:, refresh dashboard.yaml, and recor |
-| `update-status` | 1.0 | library | Keep the agent's STATUS.md current — its own judgment of what it is in the middle of (now, open loops, next), rewritten in place under a siz |
+| `update-status` | 1.0.1 | library | Keep the agent's STATUS.md current — its own judgment of what it is in the middle of (now, open loops, next), rewritten in place under a siz |
 | `workspace-discipline` | 1.0 | library | Enforce workspace organization rules when creating files, writing documents, or generating assets |
 <!-- INDEX:END -->
 
