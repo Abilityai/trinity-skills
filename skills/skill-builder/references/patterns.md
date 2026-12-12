@@ -220,7 +220,7 @@ Fix GitHub issue $ARGUMENTS following our coding standards.
 
 ### Step 1: Understand the Issue
 ```bash
-gh issue view $0 --json title,body,labels
+gh issue view $ARGUMENTS[0] --json title,body,labels
 ```
 
 ### Step 2: Analyze Requirements
@@ -235,7 +235,7 @@ gh issue view $0 --json title,body,labels
 
 ### Step 4: Create Commit
 - Write descriptive commit message
-- Reference issue number: "Fixes #$0"
+- Reference issue number: "Fixes #$ARGUMENTS[0]"
 
 ### Step 5: Verify
 - Run tests

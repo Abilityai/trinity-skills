@@ -21,7 +21,8 @@
   - [ ] WHEN to use it (trigger phrases)
   - [ ] Key capabilities
 - [ ] No XML tags (`<` `>`) anywhere
-- [ ] Under 1024 characters for description
+- [ ] Key use case in the first sentence (the runtime shortens long listings)
+- [ ] No bare dollar-digit in the body
 
 ### Instructions
 - [ ] Clear, actionable steps
@@ -34,6 +35,7 @@
 - [ ] Tested triggering on paraphrased requests
 - [ ] Verified doesn't trigger on unrelated topics
 - [ ] Functional tests pass
+- [ ] Compared with no skill in fresh sessions, note written (see SKILL.md), or "not run" said
 - [ ] Tool integration works (if applicable)
 
 ## After Deployment
@@ -44,41 +46,9 @@
 
 ---
 
-## Quick Reference: Frontmatter Fields
+## Frontmatter Fields and Substitutions
 
-```yaml
----
-# Required
-name: skill-name                    # kebab-case, max 64 chars
-description: What + When to use     # max 1024 chars
-
-# Optional - Invocation Control
-disable-model-invocation: true      # Only user can invoke
-user-invocable: false               # Only Claude can invoke
-argument-hint: "[arg1] [arg2]"      # Autocomplete hint
-
-# Optional - Execution
-allowed-tools: Read, Grep, Glob     # Restrict available tools
-context: fork                       # Run in subagent
-agent: Explore                      # Subagent type
-
-# Optional - Metadata
-license: MIT
-compatibility: "Requires Python 3.9+"
-metadata:
-  author: Your Name
-  version: 1.0.0
----
-```
-
-## Quick Reference: String Substitutions
-
-| Variable | Example | Result |
-|----------|---------|--------|
-| `$ARGUMENTS` | `/skill foo bar` | `foo bar` |
-| `$ARGUMENTS[0]` or `$0` | `/skill foo bar` | `foo` |
-| `$ARGUMENTS[1]` or `$1` | `/skill foo bar` | `bar` |
-| `${CLAUDE_SESSION_ID}` | - | Session UUID |
+Not copied here: they change between releases. See "YAML Frontmatter" and "Arguments and Substitutions" in [SKILL.md](../SKILL.md), and the runtime's own skills page, which wins.
 
 ## Quick Reference: Dynamic Context
 
