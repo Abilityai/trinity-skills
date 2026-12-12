@@ -39,23 +39,23 @@ Use when workflows span multiple services.
 ```markdown
 # Design-to-Development Handoff
 
-### Phase 1: Design Export (Figma MCP)
-1. Export design assets from Figma
+### Phase 1: Design Export (design tool connection)
+1. Export design assets from the design tool
 2. Generate design specifications
 3. Create asset manifest
 
-### Phase 2: Asset Storage (Drive MCP)
-1. Create project folder in Drive
+### Phase 2: Asset Storage (file storage connection)
+1. Create project folder in shared storage
 2. Upload all assets
 3. Generate shareable links
 
-### Phase 3: Task Creation (Linear MCP)
+### Phase 3: Task Creation (issue tracker connection)
 1. Create development tasks
 2. Attach asset links to tasks
 3. Assign to engineering team
 
-### Phase 4: Notification (Slack MCP)
-1. Post handoff summary to #engineering
+### Phase 4: Notification (team chat connection)
+1. Post handoff summary to the engineering channel
 2. Include asset links and task references
 ```
 
@@ -117,8 +117,8 @@ Use when same outcome requires different tools depending on context.
 1. Check file type and size
 2. Determine best storage location:
    - Large files (>10MB): Use cloud storage MCP
-   - Collaborative docs: Use Notion/Docs MCP
-   - Code files: Use GitHub MCP
+   - Collaborative docs: Use the shared documents connection
+   - Code files: Use the code host connection
    - Temporary files: Use local storage
 
 ### Execute Storage
@@ -202,26 +202,24 @@ You are in read-only mode. Explore the codebase without making any modifications
 - Focus on understanding and explanation
 ```
 
-### Example: GitHub Issue Fixer
+### Example: Issue Fixer
 
 ```yaml
 ---
 name: fix-issue
-description: Fix a GitHub issue following coding standards. Use when user says "fix issue", "resolve bug", or provides a GitHub issue number.
+description: Fix an issue from the team's tracker following coding standards. Use when user says "fix issue", "resolve bug", or provides an issue number.
 disable-model-invocation: true
 argument-hint: [issue-number]
 ---
 
-# Fix GitHub Issue
+# Fix Issue
 
-Fix GitHub issue $ARGUMENTS following our coding standards.
+Fix issue $ARGUMENTS following our coding standards.
 
 ## Workflow
 
 ### Step 1: Understand the Issue
-```bash
-gh issue view $ARGUMENTS[0] --json title,body,labels
-```
+Read issue $ARGUMENTS[0] (title, body, labels) with the tracker's own tool or connection.
 
 ### Step 2: Analyze Requirements
 - Read the issue description

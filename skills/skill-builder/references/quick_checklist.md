@@ -52,6 +52,8 @@ Not copied here: they change between releases. See "YAML Frontmatter" and "Argum
 
 ## Quick Reference: Dynamic Context
 
+As read on the runtime's skills page on 2026-12-12; the page wins.
+
 ```markdown
 Current branch: !`git branch --show-current`
 Recent commits: !`git log --oneline -5`

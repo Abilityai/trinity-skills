@@ -5,7 +5,7 @@ category: workspace
 metadata:
   version: "1.1"
   changelog:
-    - "1.1: Brought to the runtime's skills page as read 2026-12-12: the copied field and substitution tables give way to a dated pointer, the two fields every skill needs and a hazard list (a bare dollar-digit rewrites shell positionals; teach the indexed or named argument form); a new step compares the skill with no skill in fresh sessions and records what it did and did not show; real requests first, a headless default that says it derived its use cases; trigger phrases in the person's own words; a note for skills bound for a shared library"
+    - "1.1: Brought to the runtime's skills page as read 2026-12-12: the copied field and substitution tables give way to a dated pointer, the two fields every skill needs and a hazard list (a bare dollar-digit rewrites shell positionals; teach the indexed or named argument form); a new step compares the skill with no skill in fresh sessions and records what it did and did not show; real requests first, a headless default that says it derived its use cases; trigger phrases in the person's own words; a note for skills bound for a shared library; product names in the examples made generic; the remaining field sections dated, the page wins"
     - "1.0: Promoted to trinity-skills library (2026-08-04)"
 ---
 
@@ -55,7 +55,7 @@ description: What it does. Use when [specific trigger phrases].
 - `name`: kebab-case, at most 64 characters, the same as the folder name. The runtime falls back to the folder name when it is absent; write it anyway, so the skill reads the same everywhere.
 - `description`: what it does and when to use it, key use case first. The runtime shortens long listing text (as read 2026-12-12: description plus `when_to_use` cut at 1,536 characters), so the first sentence must carry the decision.
 
-Every other field (invocation control, tool lists, forks, model and effort, path activation, hooks and more) is optional. Take its name and meaning from the runtime's page, never from memory or from this file. Never invent a field.
+Every other field (invocation control, tool lists, forks, model and effort, path activation, hooks and more) is optional. The sections and examples below show some of them as read on 2026-12-12; check each against the runtime's page before you use it, never from memory. Never invent a field.
 
 ### Security Restrictions
 
@@ -75,13 +75,13 @@ The description is the MOST IMPORTANT part - it determines when Claude loads the
 
 ```yaml
 # Specific and actionable
-description: Analyzes Figma design files and generates developer handoff documentation. Use when user uploads .fig files, asks for "design specs", "component documentation", or "design-to-code handoff".
+description: Turns exported design files into developer handoff documentation. Use when user uploads design exports, asks for "design specs", "component documentation", or "design-to-code handoff".
 
 # Includes trigger phrases
-description: Manages Linear project workflows including sprint planning, task creation, and status tracking. Use when user mentions "sprint", "Linear tasks", "project planning", or asks to "create tickets".
+description: Manages the team's issue-tracker workflow including sprint planning, task creation, and status tracking. Use when user mentions "sprint", "our tasks", "project planning", or asks to "create tickets".
 
 # Clear value proposition
-description: End-to-end customer onboarding workflow for PayFlow. Handles account creation, payment setup, and subscription management. Use when user says "onboard new customer", "set up subscription", or "create PayFlow account".
+description: End-to-end customer onboarding workflow for a subscription business. Handles account creation, payment setup, and subscription management. Use when user says "onboard new customer", "set up subscription", or "create customer account".
 ```
 
 ### Bad Descriptions
@@ -107,6 +107,8 @@ Take the list of substitutions from the runtime's page. Three hazards hold whate
 
 ## Dynamic Context Injection
 
+As read on the runtime's skills page on 2026-12-12; the page wins.
+
 The `!`command`` syntax runs shell commands before sending to Claude:
 
 ```yaml
@@ -118,14 +120,16 @@ agent: Explore
 ---
 
 ## Pull request context
-- PR diff: !`gh pr diff`
-- Changed files: !`gh pr diff --name-only`
+- Diff: !`git diff main...HEAD`
+- Changed files: !`git diff --name-only main...HEAD`
 
 ## Your task
 Summarize this pull request...
 ```
 
 ## Invocation Control
+
+As read on the runtime's skills page on 2026-12-12; check it before you rely on this table, the page wins.
 
 | Frontmatter | User can invoke | Claude can invoke | When loaded |
 |-------------|-----------------|-------------------|-------------|
@@ -235,6 +239,8 @@ If you see "Connection refused":
 - Link to references: "For API details, see [reference.md](references/api-guide.md)"
 
 ## Running Skills in Subagents
+
+As read on the runtime's skills page on 2026-12-12 (the page wins; a fork may also need a field that says whether to wait for its result).
 
 Add `context: fork` for isolated execution:
 
