@@ -62,7 +62,7 @@ Before using Write or Bash to create files, follow this decision tree:
 
 **Always use snake_case**: `lowercase_with_underscores.ext`
 
-One exception: a date keeps its hyphens (`YYYY-MM-DD`), so dated folders sort in order.
+This rule is for the names you choose. Two things keep their hyphens: the folder names this skill gives (`session-files/` and the others, exactly as written), and a date (`YYYY-MM-DD`), so dated folders sort in order.
 
 Examples:
 - `meeting_notes_2025_01_25.md`
