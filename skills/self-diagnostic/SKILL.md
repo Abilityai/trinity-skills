@@ -6,7 +6,7 @@ category: workspace
 metadata:
   version: "1.1"
   changelog:
-    - "1.1: Every PASS/FAIL/INFO line now comes from the bundled scripts/diagnose.sh, not from the model; skills are read from the project and the user-level skills folder, and each skill's declared requires (env names set and non-empty, binaries on PATH) is checked without printing a value; sub-agents need name and description; quick is the frontmatter checks only; custom-tests.sh is listed, never run; the report opens with the answer and names what it did not check; the remote-installer hint is gone"
+    - "1.1: Every PASS/FAIL/INFO line now comes from the bundled scripts/diagnose.sh, not from the model; skills are read from the project and the user-level skills folder, and each skill's declared requires (env names set and non-empty, binaries on PATH) is checked without printing a value; sub-agents need name and description; quick keeps the 1.0 categories without the new requirements check; custom-tests.sh is listed, never run; the report opens with the answer and names what it did not check; the remote-installer hint is gone"
     - "1.0: Promoted to trinity-skills library (2026-08-04)"
 ---
 
@@ -47,10 +47,10 @@ $ARGUMENTS
 
 ## How to Run
 
-The checks are done by one bundled script, so every line is the result of a check that ran. Run it from the agent's root folder, with the argument (or `full`):
+The checks are done by one bundled script, so every line is the result of a check that ran. Run it from the agent's root folder with the argument this skill was called with (`full` when there is none):
 
 ```bash
-bash <this skill's folder>/scripts/diagnose.sh full
+bash "<this skill's folder>/scripts/diagnose.sh" <the argument, or full>
 ```
 
 `<this skill's folder>` is the folder that holds this SKILL.md. Two optional environment variables change where it looks:
@@ -80,7 +80,7 @@ For every skill in every skills folder:
 
 - `SKILL.md` present, frontmatter present, `name` and `description` both set — else FAIL.
 - A skill name found in two folders is INFO, naming both places (which copy is used depends on the runtime).
-- **Declared requirements** (skipped by `quick`): every name under `requires.env` must be set and non-empty, every `requires.binaries` must be on PATH; a miss is FAIL `skill '<name>' cannot run here: missing env:<NAME> binary:<bin>`. A skill with no `requires:` is INFO, not PASS.
+- **Declared requirements** (not run by `quick`): every name under `requires.env` must be set and non-empty, every `requires.binaries` must be on PATH; a miss is FAIL `skill '<name>' cannot run here: missing env:<NAME> binary:<bin>`. A skill with no `requires:` is INFO, not PASS.
 - A `custom-tests.sh` (in `.claude/self-diagnostic/` under the agent root, or the older place inside this skill's folder) is INFO `present, not run`. Run it yourself only when a person asks, as its own step.
 
 ### 4. Commands
@@ -136,7 +136,7 @@ Present results as:
 DIAGNOSTIC <healthy|failing> fails=<n> unmet=<n>
 ```
 
-The table holds only the categories the argument selected. The last line is the script's own last line, copied as printed, so another step can read it.
+The table always holds all five categories; one the argument did not select reads `not run` in each column. The script's headings are the ones above. The last line is the script's own last line, copied as printed, so another step can read it.
 
 ---
 
@@ -149,7 +149,7 @@ Based on $ARGUMENTS:
 - **"commands-only"**: Only commands validation
 - **"agents-only"**: Only agents validation
 - **"dependencies-only"**: Only infrastructure + dependencies
-- **"quick"**: Only the frontmatter checks of skills, commands and agents (no infrastructure, dependencies or declared requirements)
+- **"quick"**: Every category as in version 1.0, without the declared-requirements check of skills
 
 An unknown argument runs `full` and says so.
 

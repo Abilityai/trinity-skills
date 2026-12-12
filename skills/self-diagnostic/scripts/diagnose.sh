@@ -20,15 +20,15 @@ cfg="$AGENT_ROOT/.claude"
 default_dirs="$cfg/skills:$HOME/.claude/skills"
 SKILLS_DIRS="${SKILLS_DIRS:-$default_dirs}"
 
-declare -A pass fail info
+declare -A pass fail info ran
 cur=""
-section() { cur="$1"; pass[$cur]=0; fail[$cur]=0; info[$cur]=0; echo; echo "## $1"; }
+declare -A heading=([Infrastructure]="Infrastructure Tests" [Dependencies]="Dependency Tests" [Skills]="Skills Validation" [Commands]="Commands Validation" [Agents]="Agents Validation")
+section() { cur="$1"; ran[$cur]=1; pass[$cur]=0; fail[$cur]=0; info[$cur]=0; echo; echo "### ${heading[$1]}"; }
 P() { echo "PASS: $*"; pass[$cur]=$(( ${pass[$cur]} + 1 )); }
 F() { echo "FAIL: $*"; fail[$cur]=$(( ${fail[$cur]} + 1 )); first_fail="${first_fail:-$*}"; }
 I() { echo "INFO: $*"; info[$cur]=$(( ${info[$cur]} + 1 )); }
 first_fail=""
 unmet_skills=""
-order=()
 
 # frontmatter of a markdown file: the lines between the first two '---' lines
 fm() { awk 'NR==1 && !/^---[[:space:]]*$/ {exit} NR==1 {next} /^---[[:space:]]*$/ {exit} {print}' "$1"; }
@@ -37,7 +37,7 @@ fm() { awk 'NR==1 && !/^---[[:space:]]*$/ {exit} NR==1 {next} /^---[[:space:]]*$
 #   requires: {env: [A, B]}   |   requires:\n  env: [A, B]   |   requires:\n  env:\n    - A
 req_items() {
   awk -v key="$1" '
-    function emit(s,  n, a, i) { gsub(/[][{}"\047]/, "", s); n = split(s, a, ","); for (i = 1; i <= n; i++) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", a[i]); if (a[i] != "") print a[i] } }
+    function emit(s,  n, a, i) { sub(/[[:space:]]*#.*$/, "", s); gsub(/[][{}"\047]/, "", s); n = split(s, a, ","); for (i = 1; i <= n; i++) { gsub(/^[[:space:]]+|[[:space:]]+$/, "", a[i]); if (a[i] != "") print a[i] } }
     /^requires:[[:space:]]*\{/ { s = $0; if (match(s, key ":[[:space:]]*\\[[^]]*\\]")) { t = substr(s, RSTART, RLENGTH); sub(/^[^[]*/, "", t); emit(t) } exit }
     /^requires:[[:space:]]*$/ { inreq = 1; next }
     inreq && /^[^[:space:]]/ { exit }
@@ -47,13 +47,13 @@ req_items() {
         if (line ~ /^\[/) { emit(line); inkey = 0 } else { inkey = 1 }
         next
       }
-      if (inkey && $0 ~ /^[[:space:]]+-[[:space:]]*/) { line = $0; sub(/^[[:space:]]+-[[:space:]]*/, "", line); emit(line); next }
+      if (inkey && $0 ~ /^[[:space:]]+-[[:space:]]*/) { line = $0; sub(/^[[:space:]]+-[[:space:]]*/, "", line); sub(/[[:space:]]*#.*$/, "", line); emit(line); next }
       if ($0 ~ /^[[:space:]]+[a-z_]+:/) inkey = 0
     }'
 }
 
 run_infra() {
-  section Infrastructure; order+=(Infrastructure)
+  section Infrastructure
   [ -d "$cfg" ] && P "agent config folder exists ($cfg)" || I "no agent config folder at $cfg"
   local any_user=0 d
   IFS=: read -r -a dirs <<< "$SKILLS_DIRS"
@@ -68,7 +68,7 @@ run_infra() {
 }
 
 run_deps() {
-  section Dependencies; order+=(Dependencies)
+  section Dependencies
   command -v python3 >/dev/null 2>&1 && P "python3 available ($(python3 --version 2>&1))" || F "python3 not found"
   command -v git >/dev/null 2>&1 && P "git available ($(git --version 2>&1))" || F "git not found"
   command -v node >/dev/null 2>&1 && P "node available ($(node --version 2>&1))" || I "node not found (optional)"
@@ -77,7 +77,7 @@ run_deps() {
 
 run_skills() {
   local check_requires="$1"
-  section Skills; order+=(Skills)
+  section Skills
   declare -A seen
   local d sd name f body env bins k b miss
   IFS=: read -r -a dirs <<< "$SKILLS_DIRS"
@@ -128,7 +128,7 @@ run_skills() {
 }
 
 run_commands() {
-  section Commands; order+=(Commands)
+  section Commands
   if [ ! -d "$cfg/commands" ]; then I "no commands folder"; return; fi
   local c n
   for c in "$cfg"/commands/*.md; do
@@ -141,7 +141,7 @@ run_commands() {
 }
 
 run_agents() {
-  section Agents; order+=(Agents)
+  section Agents
   if [ ! -d "$cfg/agents" ]; then I "no sub-agents folder"; return; fi
   local a n body
   for a in "$cfg"/agents/*.md; do
@@ -156,7 +156,7 @@ run_agents() {
 echo "# self-diagnostic ($mode) — agent root: $(cd "$AGENT_ROOT" && pwd -P)"
 case "$mode" in
   full) run_infra; run_deps; run_skills 1; run_commands; run_agents ;;
-  quick) run_skills 0; run_commands; run_agents ;;
+  quick) run_infra; run_deps; run_skills 0; run_commands; run_agents ;;
   skills-only) run_skills 1 ;;
   commands-only) run_commands ;;
   agents-only) run_agents ;;
@@ -164,10 +164,11 @@ case "$mode" in
 esac
 
 tp=0; tf=0; ti=0
-echo; echo "## Summary"
+echo; echo "### Summary"
 echo "| Category | Passed | Failed | Info |"
 echo "|---|---|---|---|"
-for c in "${order[@]}"; do
+for c in Infrastructure Dependencies Skills Commands Agents; do
+  if [ -z "${ran[$c]:-}" ]; then echo "| $c | not run | not run | not run |"; continue; fi
   echo "| $c | ${pass[$c]} | ${fail[$c]} | ${info[$c]} |"
   tp=$((tp + ${pass[$c]})); tf=$((tf + ${fail[$c]})); ti=$((ti + ${info[$c]}))
 done
