@@ -313,9 +313,8 @@ Report:
 
 | Error | Recovery | Notify |
 |-------|----------|--------|
-| API rate limit | Wait 3 seconds and retry | No |
-| API quota exceeded | Wait 60 seconds, retry once | Yes - warn user about quota |
-| JSON escape error | Switch to Python script (not bash) | No |
+| The generator reports a rate limit | Wait a few seconds and invoke it again | No |
+| The generator reports its quota spent | Wait a minute, invoke it once more, then stop and pass on its words | Yes - warn the user about quota |
 | All variants have garbled text | Simplify further - reduce to 6 labels max | No |
 | Image generation fails completely | Stop; pass on the generator skill's own words (it names a missing key) | Yes |
 | Generator skill not available | Stop before Step 4; deliver the Step 3 plan | Yes - "needs the /nano-banana-image-generator skill assigned" |
