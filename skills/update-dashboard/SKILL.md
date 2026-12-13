@@ -20,9 +20,9 @@ metadata:
   created: 2026-09-22
   author: Ability.ai
   changelog:
-    - "1.2: A correction now lands in place: the platform's record_metrics corrects a point sent again with the same (metric, ts, dims), counted `corrected` (read from the tool's own description, 2026-12-13); the 1.1 advice \"a correction is a new ts\" added a second observation instead. A ts is now sent only when the recipe or source states the period or moment, never inferred; `corrected` added to the confirm table and outputs; --dry-run prints `would record`; prose names the platform, not a product. Same name, argument, files written and tools."
-    - "1.1: Declare `automation: autonomous` — the playbook never asks (its `allowed-tools` carry no AskUserQuestion), and a schedule verifier that keys on the declaration flagged it as gated on every fleet it landed on (corbin pilot, trinity-enterprise#681, 2026-09-22). Frontmatter only; no behaviour change."
-    - "1.0: Initial version — the generic runtime half of trinity-enterprise#482. Reads the agent's own template.yaml metrics: block, computes one value per declared metric from a declared x-source: recipe (or the agent's evidence), refreshes dashboard.yaml when present, records the batch via record_metrics (identity metric+ts+dims, execution_id replay, metric_undeclared → refresh_metric_definitions once), and degrades to the file write off Trinity. No kpi_snapshot report: the metric store is the history (ent#476 ruling 2026-09-21). Platform contract: ent#477 registry / ent#478 write / ent#479 read, merged 2026-09-22"
+    - "1.2: Fixing a number now replaces it instead of adding a second one: a point's time is taken only from its source and never guessed; the summary shows which numbers were corrected; a dry run says `would record`. Same name, argument, files and tools. Older entries reworded in general terms."
+    - "1.1: Declare `automation: autonomous` — the playbook never asks (its `allowed-tools` carry no AskUserQuestion), and a schedule verifier that keys on the declaration flagged it as gated wherever it was installed (seen in a pilot, 2026-09-22). Frontmatter only; no behaviour change."
+    - "1.0: Initial version — the generic runtime half of the platform's metric store. Reads the agent's own template.yaml metrics: block, computes one value per declared metric from a declared x-source: recipe (or the agent's evidence), refreshes dashboard.yaml when present, records the batch via record_metrics (identity metric+ts+dims, execution_id replay, metric_undeclared → refresh_metric_definitions once), and degrades to the file write without the platform. No kpi_snapshot report: the metric store is the history (ruling 2026-09-21). Platform contract: the metric registry, write and read, merged 2026-09-22"
 ---
 
 # Update Dashboard
@@ -112,7 +112,7 @@ Dashboard refreshed <timestamp>
 
 The store column comes only from the tool's answer, never assumed.
 
-No KPI report is published: the metric store **is** the history (one mechanism for a business number — trinity-enterprise#476). Reports stay for narrative results, never as a second copy of a metric.
+No KPI report is published: the metric store **is** the history (one mechanism for a business number). Reports stay for narrative results, never as a second copy of a metric.
 
 ---
 
