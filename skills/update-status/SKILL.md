@@ -33,7 +33,7 @@ It does **not** carry:
 | Run history: when it ran, outcomes, failures | The platform records every run, and where the platform lets the agent read its runs back, it can; a copy here only goes stale | The platform's execution record |
 | Logs, transcripts, tool output | Noise. It crowds out the judgment | Nowhere, or a dated file under the agent's own working folders |
 | Anything already recorded elsewhere (an issue, a commit, a report) | Two copies drift | Link to it: one line and the reference |
-| A lesson about the work that holds beyond this piece of it (test: would a session on other work act differently because of it?) | STATUS.md is a snapshot: its caps drop a settled item after 7 days, and the lesson would go with it | The agent's own memory, where its runtime keeps one; never the instructions file. Where there is none, keep it as today |
+| A lesson about the work that holds beyond this piece of it (test: would a session on other work act differently because of it?). A person's preferences (how they like to be spoken to, their terms) are not lessons: they belong with facts about people | STATUS.md is a snapshot: its caps drop a settled item after 7 days, and the lesson would go with it | The agent's own memory, where its runtime keeps one; never the instructions file. Where there is none, it stays in STATUS.md under the caps, as in 1.0 |
 | Facts about specific people | Status is read on every session, including ones other people start | The platform's per-user memory, where it exists |
 | Secrets, tokens, credentials | Never | Credentials |
 
