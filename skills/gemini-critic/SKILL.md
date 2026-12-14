@@ -11,9 +11,8 @@ metadata:
   version: "1.4.1"
   created: 2026-07-27
   updated: 2026-12-14
-  author: Ability.ai
   changelog:
-    - "1.4.1: No private name in the purpose line or the 1.1 entry; the self-contained line no longer names the key file removed in 1.3 (the script reads GEMINI_API_KEY only). Nothing else changed: name, arguments, requires, the script and the executor contract are the same"
+    - "1.4.1: No private name in the purpose line or the 1.1 entry, and no metadata.author (an optional key no consumer reads, design rule 6); the self-contained line no longer names the key file removed in 1.3 (the script reads GEMINI_API_KEY only). Nothing else changed: name, arguments, requires, the script and the executor contract are the same"
     - "1.4: Default model -> gemini-4-neon at thinking level xhigh (gemini-pro-latest still resolved to gemini-3.1-pro-preview on 2026-11-23, a generation behind); script gains --thinking-level"
     - "1.3: Library port — env-only credentials (key-file fallback removed), requires: contract declared"
     - "1.2: Default model -> gemini-pro-latest (alias auto-tracking Google's newest flagship pro; resolved to gemini-3.1-pro-preview as of 2026-07-27 - 2.5-pro was two generations stale); verified thinkingBudget -1 works on 3.1-pro"
