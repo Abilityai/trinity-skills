@@ -8,15 +8,16 @@ requires:
   env: [GEMINI_API_KEY]
   binaries: [python3]
 metadata:
-  version: "1.4"
+  version: "1.4.1"
   created: 2026-07-27
-  updated: 2026-11-23
+  updated: 2026-12-14
   author: Ability.ai
   changelog:
+    - "1.4.1: No private name in the purpose line or the 1.1 entry; the self-contained line no longer names the key file removed in 1.3 (the script reads GEMINI_API_KEY only). Nothing else changed: name, arguments, requires, the script and the executor contract are the same"
     - "1.4: Default model -> gemini-4-neon at thinking level xhigh (gemini-pro-latest still resolved to gemini-3.1-pro-preview on 2026-11-23, a generation behind); script gains --thinking-level"
     - "1.3: Library port — env-only credentials (key-file fallback removed), requires: contract declared"
     - "1.2: Default model -> gemini-pro-latest (alias auto-tracking Google's newest flagship pro; resolved to gemini-3.1-pro-preview as of 2026-07-27 - 2.5-pro was two generations stale); verified thinkingBudget -1 works on 3.1-pro"
-    - "1.1: Self-contained - bundled scripts/ask_gemini.py calls the Gemini REST API directly using the local gemini_api_key file (chmod 600, sourced from Corbin's aistudio MCP config); script is now the primary transport, MCP the fallback; smoke-tested end-to-end"
+    - "1.1: Self-contained - bundled scripts/ask_gemini.py calls the Gemini REST API directly using a local gemini_api_key file (chmod 600); script is now the primary transport, MCP the fallback; smoke-tested end-to-end"
     - "1.0: Initial version - thin executor: caller-framed question + material -> Gemini flagship (default gemini-2.5-pro, unlimited thinking) -> verbatim reply, no editorializing"
 category: research-and-analysis
 ---
@@ -27,7 +28,7 @@ category: research-and-analysis
 
 ## Purpose
 
-Get a genuinely independent second opinion from a different frontier model. The caller (Eugene or another agent/skill) decides what to ask and what material to send - review this diff, tear apart this article, find holes in this plan. This skill is a **pure executor**: assemble the payload, call Gemini, return the answer verbatim. It never answers the question itself, never softens or summarizes the critique, and never acts on the critique's suggestions.
+Get a genuinely independent second opinion from a different frontier model. The caller (the calling agent, skill or person) decides what to ask and what material to send - review this diff, tear apart this article, find holes in this plan. This skill is a **pure executor**: assemble the payload, call Gemini, return the answer verbatim. It never answers the question itself, never softens or summarizes the critique, and never acts on the critique's suggestions.
 
 ## State Dependencies
 
@@ -38,7 +39,7 @@ Get a genuinely independent second opinion from a different frontier model. The 
 | Gemini API (fallback) | `mcp__aistudio__generate_content` MCP tool, if connected | - | sends prompt + material |
 | Input material | file paths supplied by the caller | yes | never |
 
-The skill is **self-contained**: the bundled script + key file work in any project on this machine, with no MCP server configured. Only transient prompt files are written (to the session scratchpad). No state persists between invocations.
+The skill is **self-contained**: the bundled script needs only `GEMINI_API_KEY` in the environment; no MCP server is needed (the MCP tool is an optional fallback). Only transient prompt files are written (to the session scratchpad). No state persists between invocations.
 
 ## The Executor Contract
 
