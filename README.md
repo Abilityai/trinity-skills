@@ -63,6 +63,7 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 | `gemini-critic` | 1.4 | library | Ask Gemini's most powerful model for an independent second opinion - critique code with fresh eyes, evaluate an article, challenge a plan |
 | `nevermined-catalog` | 1.0 | library | Discover and pay per call for external AI and data services from the Nevermined catalog (160+ x402/MPP services — web search, scraping, enri |
 | `repo-velocity` | 1.5 | library | Measure the development speed / velocity / activity of any GitHub repository using objective metrics from the GitHub API — commits, lines ad |
+| `reputation-watch` | 1.0 | library | Watch what is said in public about a business and tell a person what needs them - reads the places the business named (or a pasted batch of  |
 
 ### visual-communication
 

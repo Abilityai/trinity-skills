@@ -1,0 +1,14 @@
+# reputation/watch-list.yaml — written and confirmed by the business, never by the watch.
+# The watch reads nothing until confirmed: true.
+confirmed: false
+watch:            # the business's names, handles, domains; public names of people it chooses to list; products by kind
+  - "<business name>"
+exclude:          # namesakes and topics that are not the business
+  - "<a namesake>"
+trouble_words: [scam, fraud, lawsuit, sue, hacked, leak, breach, unsafe, poisoned, refund, never again]
+places:           # each public place to watch, and how this agent reads it
+  - name: "<a review site where buyers find you>"
+    how: "<the tool, connection or command this agent holds for it; or none>"
+alerts_to: "<who gets alerts, and where>"
+facts_file: ""    # optional: the business's own facts a correction may cite
+profile_file: ""  # optional: the business's line of work, terms and tone (wording of drafts only)
