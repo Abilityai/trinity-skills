@@ -33,7 +33,7 @@ def key():
 
 
 def http(method, url, body=None, headers=None, auth=True):
-    h = {"Accept": "application/json", "User-Agent": "trinity-nvm/0.1"}
+    h = {"Accept": "application/json", "User-Agent": "nvm-catalog-client/1.1"}
     if auth:
         h["Authorization"] = f"Bearer {key()}"
     data = None
@@ -75,7 +75,7 @@ def feed():
                 print(f"! catalog feed answered {st} without services; using the cached copy", file=sys.stderr)
                 return json.loads(f.read_text())["services"]
             sys.exit(f"catalog feed answered {st} without a services list — nothing cached; try again later")
-        tmp = f.with_suffix(".tmp")
+        tmp = f.with_name(f"{f.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")  # unique per writer
         tmp.write_bytes(raw)
         tmp.replace(f)
     return json.loads(f.read_text())["services"]
@@ -178,7 +178,9 @@ def cmd_call(a):
 def cmd_quote(a):
     # Prices a call without paying: nothing is signed, recorded or reserved. The service is
     # still probed unpaid and the rate limit is spent, so quote once per decision, never poll.
-    body = {"slug": a.slug, "path": a.path.lstrip("/"), "method": a.method}
+    body = {"slug": a.slug, "method": a.method}
+    if a.path.strip("/"):
+        body["path"] = a.path.lstrip("/")
     if a.query:
         body["search"] = urllib.parse.urlencode(query_pairs(a.query))
     if a.json:
