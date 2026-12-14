@@ -21,5 +21,5 @@ GATE_SECRET=<generated per project, signs the cookie>
 GATE_PAGE=<the project name, tags this page's events>
 
 The other two come from the agent's environment (or `~/.config/microsite/gate.env`):
-`GATE_DATABASE_URL` (any Postgres connection string; one database for all gated pages)
+`GATE_DATABASE_URL` (any Postgres connection string, read with the standard `pg` driver; one database for all gated pages)
 and `GATE_REPORT_TOKEN` (any long random string you keep, to read `/api/report`).

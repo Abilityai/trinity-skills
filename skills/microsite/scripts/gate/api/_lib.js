@@ -1,8 +1,14 @@
 import crypto from 'node:crypto';
-import { neon } from '@neondatabase/serverless';
+import pg from 'pg';
 
 export const PAGE = process.env.GATE_PAGE || process.env.VERCEL_PROJECT_PRODUCTION_URL || 'page';
-export const sql = neon(process.env.GATE_DATABASE_URL);
+
+// The standard Postgres driver, so GATE_DATABASE_URL may be any Postgres. The sql`` tag
+// keeps one call shape for every query: each ${value} becomes a $n parameter (never text
+// in the query) and the promise resolves to the rows.
+const pool = new pg.Pool({ connectionString: process.env.GATE_DATABASE_URL, max: 1 });
+export const sql = (strings, ...values) =>
+  pool.query(strings.reduce((q, s, i) => q + '$' + i + s), values).then((r) => r.rows);
 
 let ready;
 export function init() {
