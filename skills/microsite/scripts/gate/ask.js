@@ -23,6 +23,7 @@
       +'#ms-ask .go{color:#fff;background:var(--accent,#B85050);padding:10px 16px}'
       +'#ms-ask .x{position:absolute;top:8px;right:8px;width:32px;height:32px;background:none;color:var(--ink-mute,#6B6E80);font-size:20px;line-height:1}'
       +'#ms-ask input:focus-visible,#ms-ask button:focus-visible{outline:2px solid var(--accent,#B85050);outline-offset:2px}'
+      +'#ms-ask p.rec{margin:-4px 0 12px;font-size:12.5px;color:var(--ink-mute,#6B6E80)}'
       +'#ms-ask .err{min-height:0;margin:8px 0 0;font-size:13.5px;color:var(--risk,#FF8FAB)}'
       +'@media (prefers-reduced-motion:reduce){#ms-ask{transition:none}}'
       +'@media print{#ms-ask{display:none}}';
@@ -32,6 +33,7 @@
     box.innerHTML='<button class="x" type="button" aria-label="Close">&times;</button>'
       +'<b>Thanks for reading.</b>'
       +'<p>If you would like us to follow up, leave your email. Or just keep reading.</p>'
+      +'<p class="rec">This page records how long each section is read, from where and by which link; an email you leave is linked to those visits.</p>'
       +'<form novalidate><input type="email" name="email" autocomplete="email" inputmode="email" placeholder="you@company.com" aria-label="Your email">'
       +'<button class="go" type="submit">Send</button></form><p class="err" role="alert"></p>';
     document.body.appendChild(box);
