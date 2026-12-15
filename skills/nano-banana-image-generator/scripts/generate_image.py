@@ -64,7 +64,8 @@ def generate_image(prompt: str, output_path: str, aspect_ratio: str = "1:1") -> 
         print("Error: No API key found. Set GOOGLE_API_KEY or GEMINI_API_KEY.")
         return False
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key={api_key}"
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent"
+    headers = {"x-goog-api-key": api_key}
 
     payload = {
         "contents": [{
@@ -85,7 +86,7 @@ def generate_image(prompt: str, output_path: str, aspect_ratio: str = "1:1") -> 
     print(f"Prompt: {prompt[:100]}{'...' if len(prompt) > 100 else ''}")
     print(f"Aspect ratio: {aspect_ratio}")
 
-    response = requests.post(url, json=payload)
+    response = requests.post(url, json=payload, headers=headers)
     data = response.json()
 
     if "error" in data:

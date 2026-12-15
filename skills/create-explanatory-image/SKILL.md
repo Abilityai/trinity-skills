@@ -1,20 +1,23 @@
 ---
 name: create-explanatory-image
-description: Generate explanatory diagrams and infographics that visually communicate concepts. Iterates autonomously until images are logically correct, text is clean, and the concept explanation is clear. Uses Nano Banana 2 (Gemini 3.1 Flash Image).
+description: Generate explanatory diagrams and infographics that visually communicate concepts. Iterates autonomously until images are logically correct, text is clean, and the concept explanation is clear. Images are made through the library's image-generation skill.
 automation: gated
-allowed-tools: Bash, Read, Write, Glob, AskUserQuestion
+allowed-tools: Bash, Read, Write, Glob, AskUserQuestion, Skill
+argument-hint: "<concept> [--style warm|dark] [--aspect 16:9|1:1|9:16] [--variants N] [--out DIR] [--autonomous]"
 user-invocable: true
 metadata:
-  version: "1.1"
+  version: "1.2"
   created: 2026-03-03
-  author: Ruby
   changelog:
+    - "1.2: Runs where the library puts it - images are made by invoking /nano-banana-image-generator by name (never its scripts, which a working-directory path did not reach once the skill was assigned from the library), and its best practices are read from that skill's own folder; a missing skill or key stops the run naming which. Callable as one line: argument-hint and a headless --autonomous mode (keeps the best-graded candidate, says it was graded by the model that made it and not read by a person, and lists planned labels the render did not show). Cost is images generated times the price the generator states (the fixed 0.039 USD figure was stale), with images accepted / generated. Intermediates under TMPDIR; the desktop 'open' step is removed (the path is reported). The skill no longer edits or commits its own file: new patterns are proposed in the summary (existing Learned Patterns kept). Labels use the person's terms when the agent holds a profile of them; facts and gates never change. metadata.author removed"
     - "1.1: Imported explanation principles from /animated-explainer, adapted for static images - truth gate before design, one worked example (prefer a failure), explainer-not-advertisement, mechanism/numbers separation with disclosed scale, locked no-crossing layout, nothing floats, visibly-unfinished parts, labels-first storyboarding; self-critique now checks facts and structure separately from looks"
     - "1.0: Initial version"
 category: visual-communication
 ---
 
 # Create Explanatory Image
+
+> ℹ️ **First, set expectations:** before anything else, print one short line with this skill's version and its most recent change — the top entry of `metadata.changelog` above — e.g. `create-explanatory-image vX.Y — recent: <summary>`. Then proceed.
 
 ## Purpose
 
@@ -67,14 +70,20 @@ Apply them at decomposition time (Steps 2-3); the self-critique loop (Step 5) ch
 
 | Source | Location | Read | Write | Description |
 |--------|----------|------|-------|-------------|
-| Best practices | `.claude/skills/nano-banana-image-generator/best_practices.md` | yes | | Prompt engineering constraints and style guide |
-| Generate script | `.claude/skills/nano-banana-image-generator/scripts/generate_image.py` | yes | | Image generation API |
-| Output folder | User-specified or auto-created | | yes | Final and intermediate images |
+| Image generation | the `/nano-banana-image-generator` skill, invoked **by name** (the accessor: the one image tool this skill calls; the model behind it is that skill's business) | | yes | Every image; it holds the model, the key and the price |
+| Best practices | `best_practices.md` in that skill's own folder (a sibling of this skill's folder in the same skills directory) | yes | | Prompt constraints and known model limits |
+| Person's profile | the agent's profile of the person, when it holds one | yes | | Their terms and language for labels |
+| Output folder | `--out`, or auto-created | | yes | Final images |
+| Working folder | `${TMPDIR:-/tmp}/[concept_slug]/` | | yes | Intermediate images, deleted at the end |
+
+## Composes
+
+- `/nano-banana-image-generator` - invoked by name with a prompt, an output path and an aspect ratio. Never call its `scripts/` directly: it owns its interface, its model and its credential handling.
 
 ## Prerequisites
 
-- `GOOGLE_API_KEY` or `GEMINI_API_KEY` set in `.env`
-- Nano Banana image generator scripts available at `.claude/skills/nano-banana-image-generator/scripts/`
+- The `/nano-banana-image-generator` skill is assigned to the same agent, and its key is set (it names the key it needs and fails naming it). This skill reads no key itself.
+- **Missing → stop.** If the skill is not available, stop before Step 4 and say: "needs the /nano-banana-image-generator skill assigned". If it fails for want of a key, stop and pass on its own words. The Step 3 plan is still delivered: it is useful before any image.
 
 ## Inputs
 
@@ -83,6 +92,9 @@ Apply them at decomposition time (Steps 2-3); the self-critique loop (Step 5) ch
 - **Style** (optional): `dark` (black bg, brand style) or `warm` (charcoal bg, illustrated). Default: `warm`
 - **Aspect ratio** (optional): `16:9`, `1:1`, `9:16`. Default: `16:9`
 - **Variant count** (optional): How many initial variants. Default: 3
+- **`--autonomous`** (optional): run with no person to ask (a schedule, another agent). The Step 6 approval gate is skipped as described there; nothing else changes.
+
+Arguments: `<concept> [--style warm|dark] [--aspect 16:9|1:1|9:16] [--variants N] [--out DIR] [--autonomous]`. Anything not given takes the default above.
 
 ---
 
@@ -90,7 +102,7 @@ Apply them at decomposition time (Steps 2-3); the self-critique loop (Step 5) ch
 
 ### Step 1: Read Current State
 
-1. Read `.claude/skills/nano-banana-image-generator/best_practices.md`
+1. Read `best_practices.md` from the `/nano-banana-image-generator` skill's own folder (the sibling folder `nano-banana-image-generator/` next to this skill's folder)
    - Note complexity limits: **10 boxes max, 10 text labels max, 3 hierarchy levels max**
    - Note known model limitations (misspellings on 4+ syllable words, font inconsistency)
 
@@ -98,6 +110,9 @@ Apply them at decomposition time (Steps 2-3); the self-critique loop (Step 5) ch
    - If user specified a folder, use it
    - Otherwise, create: `[concept_slug]_diagrams/` in current directory
    - `mkdir -p [folder]`
+   - Working folder for intermediates: `mkdir -p "${TMPDIR:-/tmp}/[concept_slug]"`
+
+3. If the agent holds a profile of the person (their line of work, their terms, their language), read it. Labels use their words and their language; the facts, the numbers and every check in this skill stay the same.
 
 ### Step 2: Decompose the Concept
 
@@ -131,7 +146,7 @@ Analyze the user's concept description and break it down:
 
 ### Step 3: Simplify for Constraints
 
-**This step is critical.** The concept decomposition will almost always exceed Nano Banana's limits. Simplify ruthlessly:
+**This step is critical.** The concept decomposition will almost always exceed the image model's limits (from the generator's best practices). Simplify ruthlessly:
 
 1. **Count visual elements** - if > 10, merge or remove until <= 10
 2. **Count text labels** - if > 10, shorten labels to 1-2 words, replace words with icons, or remove sub-labels
@@ -181,16 +196,9 @@ Generate the specified number of variants (default 3), each taking a slightly di
      unfilled" right next to that element's description, plus its label
    - Request "generous spacing" and "clean minimal design"
 
-2. Generate using the Python script (handles JSON escaping properly):
-   ```bash
-   python3 .claude/skills/nano-banana-image-generator/scripts/generate_image.py "[prompt]" /tmp/[concept]_v[N].png --aspect-ratio [ratio]
-   ```
-   **Important**: Use the Python script, not the bash script, to avoid JSON escaping issues with quotes in prompts.
+2. Invoke `/nano-banana-image-generator` by name with the prompt, the output path `${TMPDIR:-/tmp}/[concept_slug]/v[N].png` and the aspect ratio. Count every image it generates (Step 8 reports the count).
 
-3. Wait 2 seconds between API calls to avoid rate limits:
-   ```bash
-   sleep 2
-   ```
+3. Leave a short pause between generations if the generator reports a rate limit.
 
 ### Step 5: Self-Critique Loop
 
@@ -244,6 +252,8 @@ Generate the specified number of variants (default 3), each taking a slightly di
 
 [APPROVAL GATE] - Present the best candidates to the user
 
+**With `--autonomous`** there is nobody to ask: skip this gate. Keep the best-graded candidate as the final image, and in the Step 8 summary list each other candidate with why it was not kept, say that the kept image was graded by the model that made it and was not read by a person, and list every planned label (Step 2) the render did not show legibly. Then go to Step 7.
+
 Show each candidate image and describe:
 - What it got right
 - Any remaining minor imperfections
@@ -264,20 +274,17 @@ If user requests changes:
 
 1. **Copy final images** to the output folder with clean names:
    ```bash
-   cp /tmp/[best_version].png [output_folder]/[concept_name].png
+   cp "${TMPDIR:-/tmp}/[concept_slug]/[best_version].png" [output_folder]/[concept_name].png
    ```
 
-2. **Delete intermediate files** from /tmp:
+2. **Delete intermediate files** from the working folder:
    ```bash
-   rm /tmp/[concept]_v*.png
+   rm -rf "${TMPDIR:-/tmp}/[concept_slug]"
    ```
 
 3. **Keep only final versions** in the output folder. Delete any intermediate copies.
 
-4. **Open the output folder** for the user:
-   ```bash
-   open [output_folder]
-   ```
+4. **Report the output folder's path** (Step 8). Nothing is opened, posted or sent anywhere.
 
 ### Step 8: Write Completion Summary
 
@@ -289,7 +296,10 @@ Report:
 **Output**: [folder path]
 **Files**: [list of final files]
 **Iterations**: [total attempts] across [variants] variants
-**Cost**: ~$[0.039 * total_attempts] ([total] images generated)
+**Images**: [accepted] accepted / [generated] generated
+**Cost**: [generated] x the per-image price the `/nano-banana-image-generator` skill states (in USD; never a figure from memory)
+**Chosen by**: [the person | the model that made it, with --autonomous; not read by a person]
+**Proposed for the library**: [new learned patterns from this run, for the person who ran it to raise as a pull request to the skills library, or none]
 ```
 
 ---
@@ -303,25 +313,25 @@ Report:
 
 | Error | Recovery | Notify |
 |-------|----------|--------|
-| API rate limit | Wait 3 seconds and retry | No |
-| API quota exceeded | Wait 60 seconds, retry once | Yes - warn user about quota |
-| JSON escape error | Switch to Python script (not bash) | No |
+| The generator reports a rate limit | Wait a few seconds and invoke it again | No |
+| The generator reports its quota spent | Wait a minute, invoke it once more, then stop and pass on its words | Yes - warn the user about quota |
 | All variants have garbled text | Simplify further - reduce to 6 labels max | No |
-| Image generation fails completely | Check API key in `.env` | Yes |
+| Image generation fails completely | Stop; pass on the generator skill's own words (it names a missing key) | Yes |
+| Generator skill not available | Stop before Step 4; deliver the Step 3 plan | Yes - "needs the /nano-banana-image-generator skill assigned" |
 
 ## Completion Checklist
 
-- [ ] Best practices read fresh
+- [ ] Best practices read fresh, from the generator skill's own folder
 - [ ] Truth gate passed: claims verified against the source; unsupported beats cut and reported
 - [ ] Labels written first and read in order - they tell the story on their own
 - [ ] Concept decomposed and simplified to constraints; no undisclosed scale mixing
 - [ ] Unfinished parts marked to render visibly unfinished (dashed/hollow)
 - [ ] Initial variants generated
 - [ ] Each variant self-critiqued on all three passes: looks, structure, truth
-- [ ] Best candidates presented and approved by user
+- [ ] Best candidates presented and approved by user (or, with `--autonomous`, the choice and its grader stated)
 - [ ] Final images saved to output folder with clean names
 - [ ] Intermediate files deleted
-- [ ] Output folder opened for user
+- [ ] Output folder path, images accepted / generated and cost reported
 
 ## Style Reference
 
@@ -341,18 +351,13 @@ bold 700 weight for titles, clean minimal design, high contrast.
 
 ## Self-Improvement
 
-After completing this skill's primary task, consider tactical improvements:
+After completing this skill's primary task, consider tactical improvements. **Never edit or commit this file**: it is a library skill, re-delivered from the library, so an edit here is lost. Put each improvement into the summary under "Proposed for the library"; the person who ran it raises it as a pull request to the skills library.
 
 - [ ] **Review execution**: Were there friction points, unclear steps, or inefficiencies?
 - [ ] **Common failure patterns**: Did certain types of prompts consistently fail? Add to the word replacement table.
 - [ ] **Iteration efficiency**: Did self-critique catch real issues or waste cycles on false positives?
 - [ ] **Prompt patterns**: Did any prompt structure produce consistently better results? Document it below.
-- [ ] **Apply improvement** (if identified):
-  - [ ] Edit this SKILL.md with the specific improvement
-  - [ ] Keep changes minimal and focused
-- [ ] **Version control** (if in a git repository):
-  - [ ] Stage: `git add .claude/skills/create-explanatory-image/SKILL.md`
-  - [ ] Commit: `git commit -m "refactor(create-explanatory-image): <brief improvement description>"`
+- [ ] **Propose the improvement** (if identified): one line each under "Proposed for the library" in the summary, minimal and focused
 
 ### Learned Patterns
 

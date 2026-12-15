@@ -30,9 +30,9 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 
 | Skill | Version | Origin | Description |
 |---|---|---|---|
-| `document-extractor` | 1.0 | library | Extracts key information from documents (PDFs, images, text files) in a folder and creates structured markdown summaries with the same filen |
-| `epub-chapter-extractor` | 1.1.1 | library | Extract all chapters from an EPUB file into separate markdown files |
-| `file-indexer` | 1.0 | library | Generate a comprehensive file system index with directory tree, file sizes, and modification dates |
+| `document-extractor` | 1.1 | library | Extracts key information from documents (PDFs, images, text files) in a folder and creates structured markdown summaries with the same filen |
+| `epub-chapter-extractor` | 1.1.2 | library | Extract all chapters from an EPUB file into separate markdown files |
+| `file-indexer` | 1.1 | library | Generate a comprehensive file system index with directory tree, file sizes, and modification dates |
 
 ### project-management
 
@@ -60,7 +60,7 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 
 | Skill | Version | Origin | Description |
 |---|---|---|---|
-| `gemini-critic` | 1.4 | library | Ask Gemini's most powerful model for an independent second opinion - critique code with fresh eyes, evaluate an article, challenge a plan |
+| `gemini-critic` | 1.4.1 | library | Ask Gemini's most powerful model for an independent second opinion - critique code with fresh eyes, evaluate an article, challenge a plan |
 | `nevermined-catalog` | 1.1 | library | Discover and pay per call for external AI and data services from the Nevermined catalog (x402/MPP services — web search, scraping, enrichmen |
 | `repo-velocity` | 1.5 | library | Measure the development speed / velocity / activity of any GitHub repository using objective metrics from the GitHub API — commits, lines ad |
 
@@ -69,24 +69,24 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 | Skill | Version | Origin | Description |
 |---|---|---|---|
 | `animated-explainer` | 1.27 | library | Build an animated, data-driven explainer film for a real system — a canvas film that renders live from the product's own data and cannot dri |
-| `create-explanatory-image` | 1.1 | library | Generate explanatory diagrams and infographics that visually communicate concepts |
+| `create-explanatory-image` | 1.2 | library | Generate explanatory diagrams and infographics that visually communicate concepts |
 | `create-website` | 1.4 | mirrored · abilities | Scaffold a complete, self-contained Next.js 15 website with Tailwind CSS, TypeScript, and Vercel deployment |
-| `explain-visually` | 1.1.1 | library | Explain a complex topic back to you with visuals - the right diagram for each facet (flowchart, timeline, sequence, schema/ER, state machine |
-| `microsite` | 1.7 | library | Build a brand-locked, animated single-page microsite (locked to YOUR palette - the shipped tokens are a swappable default) - a self-containe |
-| `nano-banana-image-generator` | 1.1.1 | library | Generate images using Google's Nano Banana 2 (Gemini 3.1 Flash Image) |
-| `one-pager` | 1.2.1 | library | Generate a brand-locked, information-dense single-page PDF that lets a reader understand an entire topic - a company, a product, a project,  |
-| `presentation` | 1.2.1 | library | Generate a brand-locked multi-slide presentation deck (16:9, 1920x1080) and assemble into a PDF |
+| `explain-visually` | 1.1.2 | library | Explain a complex topic back to you with visuals - the right diagram for each facet (flowchart, timeline, sequence, schema/ER, state machine |
+| `microsite` | 1.7.1 | library | Build a brand-locked, animated single-page microsite (locked to YOUR palette - the shipped tokens are a swappable default) - a self-containe |
+| `nano-banana-image-generator` | 1.1.2 | library | Generate images using Google's Nano Banana 2 (Gemini 3.1 Flash Image) |
+| `one-pager` | 1.2.2 | library | Generate a brand-locked, information-dense single-page PDF that lets a reader understand an entire topic - a company, a product, a project,  |
+| `presentation` | 1.3 | library | Generate a brand-locked multi-slide presentation deck (16:9, 1920x1080) and assemble into a PDF |
 
 ### workspace
 
 | Skill | Version | Origin | Description |
 |---|---|---|---|
 | `declare-schedules` | 1.1 | library | Reconcile this agent's repo template.yaml `schedules:` block against its live Trinity schedules so the repo declares exactly what runs - eve |
-| `self-diagnostic` | 1.0 | library | Run self-diagnostics on the agent to verify skills, commands, agents, and dependencies are working |
-| `skill-builder` | 1.0 | library | Expert guide for creating Claude Code skills |
-| `update-dashboard` | 1.1 | library | Refresh an agent's business metrics in one pass — compute every metric declared in template.yaml metrics:, refresh dashboard.yaml, and recor |
+| `self-diagnostic` | 1.1 | library | Run self-diagnostics on the agent to verify skills, commands, agents, and dependencies are working |
+| `skill-builder` | 1.1 | library | Expert guide for creating Claude Code skills |
+| `update-dashboard` | 1.2 | library | Refresh an agent's business metrics in one pass — compute every metric declared in template.yaml metrics:, refresh dashboard.yaml, and recor |
 | `update-status` | 1.0 | library | Keep the agent's STATUS.md current — its own judgment of what it is in the middle of (now, open loops, next), rewritten in place under a siz |
-| `workspace-discipline` | 1.0 | library | Enforce workspace organization rules when creating files, writing documents, or generating assets |
+| `workspace-discipline` | 1.1 | library | Enforce workspace organization rules when creating files, writing documents, or generating assets |
 <!-- INDEX:END -->
 
 ## Contributing
