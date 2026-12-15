@@ -32,7 +32,7 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 |---|---|---|---|
 | `document-extractor` | 1.0 | library | Extracts key information from documents (PDFs, images, text files) in a folder and creates structured markdown summaries with the same filen |
 | `epub-chapter-extractor` | 1.1.1 | library | Extract all chapters from an EPUB file into separate markdown files |
-| `file-indexer` | 1.0 | library | Generate a comprehensive file system index with directory tree, file sizes, and modification dates |
+| `file-indexer` | 1.1 | library | Generate a comprehensive file system index with directory tree, file sizes, and modification dates |
 
 ### project-management
 
@@ -82,11 +82,11 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 | Skill | Version | Origin | Description |
 |---|---|---|---|
 | `declare-schedules` | 1.1 | library | Reconcile this agent's repo template.yaml `schedules:` block against its live Trinity schedules so the repo declares exactly what runs - eve |
-| `self-diagnostic` | 1.0 | library | Run self-diagnostics on the agent to verify skills, commands, agents, and dependencies are working |
-| `skill-builder` | 1.0 | library | Expert guide for creating Claude Code skills |
+| `self-diagnostic` | 1.1 | library | Run self-diagnostics on the agent to verify skills, commands, agents, and dependencies are working |
+| `skill-builder` | 1.1 | library | Expert guide for creating Claude Code skills |
 | `update-dashboard` | 1.1 | library | Refresh an agent's business metrics in one pass — compute every metric declared in template.yaml metrics:, refresh dashboard.yaml, and recor |
 | `update-status` | 1.0 | library | Keep the agent's STATUS.md current — its own judgment of what it is in the middle of (now, open loops, next), rewritten in place under a siz |
-| `workspace-discipline` | 1.0 | library | Enforce workspace organization rules when creating files, writing documents, or generating assets |
+| `workspace-discipline` | 1.1 | library | Enforce workspace organization rules when creating files, writing documents, or generating assets |
 <!-- INDEX:END -->
 
 ## Contributing
