@@ -2,9 +2,7 @@
 
 ## Model Overview
 
-**Two Tiers:**
-- **Gemini 3.1 Flash Image Preview (Nano Banana 2)**: $0.067/image, 1024px, optimized for speed (~22 sec), 500 free daily requests
-- **Nano Banana Pro (Gemini 3 Pro)**: Up to 4K, Google Search grounding, professional-grade (released Nov 20, 2025)
+**The model these scripts call:** `gemini-3.1-flash-image` (Nano Banana 2): USD 0.067 per 1K image, the size the scripts make; no free tier for image output (the vendor's Gemini API pricing page, read 2026-12-13; check it before quoting a cost). Optimized for speed (~22 sec, not re-measured).
 
 **Core Strengths:**
 - Best-in-class text rendering (logos, infographics, diagrams)
@@ -20,9 +18,9 @@
 
 ---
 
-## CRITICAL: Complexity Limits
+## Recommended Complexity Limits
 
-**MANDATORY constraints for all diagram/infographic generation:**
+**Recommended limits for diagram and infographic generation** (guidance; a caller's own rules win):
 
 | Element | Maximum |
 |---------|---------|
@@ -42,11 +40,9 @@
 
 ## Brand Styling Reference
 
-**MANDATORY:** Apply Eugene's carousel styleguide for all infographics and diagrams.
+When the caller gives a brand guide, use its colours and fonts. Otherwise the dark style below is an example, not a rule.
 
-**Styleguide Location:** `Eugene Personal Brand/Prompts/Eugene_carousel_styleguide.md`
-
-### Quick Reference - Design Tokens
+### Example Style - Design Tokens
 
 **Colors (Dark Theme):**
 - Background: `#000000` (primary black)
@@ -65,7 +61,7 @@
 
 **When prompting, include:**
 ```
-Use Eugene's brand style: black background (#000000), white text (#ffffff),
+Use this style: black background (#000000), white text (#ffffff),
 DM Sans font, bold 700 weight for titles, clean minimal design.
 ```
 
@@ -381,7 +377,7 @@ Before finalizing any diagram, verify:
 - [ ] **10 text pieces max** - No more than 10 labels/text items
 - [ ] **One core concept** - Can you explain it in one sentence?
 - [ ] **Mobile readable** - Text visible at phone screen size
-- [ ] **Brand colors** - Using Eugene's dark theme palette
+- [ ] **Brand colors** - The caller's brand guide, or the example style
 - [ ] **High contrast** - White on black, clear visibility
 - [ ] **Negative space** - Not cluttered, room to breathe
 
@@ -394,28 +390,27 @@ Before finalizing any diagram, verify:
 | Too complex | Reduce to 5-7 core elements, split into multiple diagrams if needed |
 | Text too small | Request "VERY LARGE text occupying 60-80% of frame" for titles |
 | Cluttered design | Request "clean minimal design with plenty of negative space" |
-| Low contrast | Use black background with white text per brand guide |
-| Off-brand colors | Reference Eugene's carousel styleguide explicitly |
+| Low contrast | Use black background with white text, or the brand guide's high-contrast pair |
+| Off-brand colors | Put the caller's brand colours and font in the prompt explicitly |
 | Too many labels | Limit to 10 text pieces maximum, use icons instead of words |
 
 ---
 
 ## Cost Management
 
-- Gemini 3.1 Flash: $0.067/image (use for most work)
-- 500 free daily requests on Flash tier
-- Reserve Pro tier for final deliverables requiring 4K
+- `gemini-3.1-flash-image`: USD 0.067 per 1K image (vendor pricing page, read 2026-12-13)
+- Image output is billed from the first image: there is no free tier
+- Each retry is billed: fix the prompt before generating again
 
 ---
 
 ## Resources
 
-- **Brand Styleguide**: `Eugene Personal Brand/Prompts/Eugene_carousel_styleguide.md`
 - **Official Documentation**: Google AI Studio (aistudio.google.com)
 - **API Access**: Gemini API via Google Cloud
-- **Pricing**: $0.039/image (Flash), tier-based for Pro
+- **Pricing**: the vendor's Gemini API pricing page (read 2026-12-13)
 
 ---
 
-*Last Updated: December 5, 2025*
-*Added complexity limits (10 boxes/10 text max), brand styling reference, simplified templates*
+*Last Updated: 2026-12-13*
+*Brand styling follows the caller's guide; prices read from the vendor's page with their date*

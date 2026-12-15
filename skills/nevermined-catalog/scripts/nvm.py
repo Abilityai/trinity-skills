@@ -9,6 +9,7 @@ from a capped delegation.
   nvm.py search <text> [--category C] [--max-price 0.01] [--limit 20]
   nvm.py show <slug>                         # endpoints, prices, request schemas
   nvm.py select <intent>                     # Router picks the best payable service
+  nvm.py quote <slug> <path> [--method GET] [--query k=v ...] [--json '{..}']   # price, nothing paid
   nvm.py delegation list
   nvm.py delegation create [--cents 100] [--days 7] [--tx 20]
   nvm.py delegation revoke <id>
@@ -32,7 +33,7 @@ def key():
 
 
 def http(method, url, body=None, headers=None, auth=True):
-    h = {"Accept": "application/json", "User-Agent": "trinity-nvm/0.1"}
+    h = {"Accept": "application/json", "User-Agent": "nvm-catalog-client/1.1"}
     if auth:
         h["Authorization"] = f"Bearer {key()}"
     data = None
@@ -64,9 +65,27 @@ def feed():
     f = CACHE / "ai-catalog.json"
     import time
     if not f.exists() or time.time() - f.stat().st_mtime > 3600:
-        _, _, raw = http("GET", FEED, auth=False)
-        f.write_bytes(raw)
+        st, _, raw = http("GET", FEED, auth=False)
+        try:
+            services = json.loads(raw)["services"] if st == 200 else None
+        except Exception:
+            services = None
+        if not isinstance(services, list) or not services:
+            if f.exists():  # keep the last good copy rather than cache an error
+                print(f"! catalog feed answered {st} without services; using the cached copy", file=sys.stderr)
+                return json.loads(f.read_text())["services"]
+            sys.exit(f"catalog feed answered {st} without a services list — nothing cached; try again later")
+        tmp = f.with_name(f"{f.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")  # unique per writer
+        tmp.write_bytes(raw)
+        tmp.replace(f)
     return json.loads(f.read_text())["services"]
+
+
+def query_pairs(pairs):
+    bad = [kv for kv in pairs if "=" not in kv]
+    if bad:
+        sys.exit(f"--query takes k=v pairs; not a pair: {' '.join(bad)}")
+    return [tuple(kv.split("=", 1)) for kv in pairs]
 
 
 def price(label):
@@ -131,6 +150,8 @@ def cmd_delegation(a):
                 "durationSecs": a.days * 86400, "maxTransactions": a.tx}
         st, _, raw = http("POST", f"{API}/api/v1/delegation/create", body)
     else:
+        if not a.id:
+            sys.exit("delegation revoke needs the delegation id: nvm.py delegation revoke <id>")
         st, _, raw = http("DELETE", f"{API}/api/v1/delegation/{a.id}")
     print(st)
     out(as_json(raw))
@@ -140,7 +161,7 @@ def cmd_call(a):
     did = os.environ.get("NVM_DELEGATION_ID") or sys.exit("NVM_DELEGATION_ID not set — add a delegation id to this agent's credentials (an operator creates one with `nvm.py delegation create`)")
     rid = a.request_id or str(uuid.uuid4())
     path = a.path if a.path.startswith("/") else "/" + a.path
-    q = urllib.parse.urlencode([tuple(kv.split("=", 1)) for kv in a.query]) if a.query else ""
+    q = urllib.parse.urlencode(query_pairs(a.query)) if a.query else ""
     url = f"{API}/api/v1/router/svc/{a.slug}{path}" + (f"?{q}" if q else "")
     body = json.loads(a.json) if a.json else None
     st, hdr, raw = http(a.method, url, body,
@@ -152,6 +173,24 @@ def cmd_call(a):
     if st >= 500 or st == 202:
         print(f"! may already have charged — check `ledger --request-id {rid}` before retrying "
               f"(retry with the same --request-id)", file=sys.stderr)
+
+
+def cmd_quote(a):
+    # Prices a call without paying: nothing is signed, recorded or reserved. The service is
+    # still probed unpaid and the rate limit is spent, so quote once per decision, never poll.
+    body = {"slug": a.slug, "method": a.method}
+    if a.path.strip("/"):
+        body["path"] = a.path.lstrip("/")
+    if a.query:
+        body["search"] = urllib.parse.urlencode(query_pairs(a.query))
+    if a.json:
+        body["body"] = json.loads(a.json)
+    did = os.environ.get("NVM_DELEGATION_ID")
+    if did:
+        body["delegationId"] = did
+    st, _, raw = http("POST", f"{API}/api/v1/router/quote", body)
+    print(st)
+    out(as_json(raw))
 
 
 def cmd_ledger(a):
@@ -176,6 +215,9 @@ def main():
     s = sp.add_parser("call"); s.add_argument("slug"); s.add_argument("path")
     s.add_argument("--method", default="GET"); s.add_argument("--query", nargs="*", default=[])
     s.add_argument("--json"); s.add_argument("--request-id"); s.set_defaults(f=cmd_call)
+    s = sp.add_parser("quote"); s.add_argument("slug"); s.add_argument("path")
+    s.add_argument("--method", default="GET"); s.add_argument("--query", nargs="*", default=[])
+    s.add_argument("--json"); s.set_defaults(f=cmd_quote)
     s = sp.add_parser("ledger"); s.add_argument("--request-id"); s.set_defaults(f=cmd_ledger)
     a = p.parse_args()
     a.f(a)

@@ -1,17 +1,18 @@
 ---
 name: nevermined-catalog
-description: Discover and pay per call for external AI and data services from the Nevermined catalog (160+ x402/MPP services — web search, scraping, enrichment, finance, crypto, media) through the Nevermined Router, spending from a capped delegation. Use when a task needs an external service the agent holds no key for, or to explore what the catalog offers.
+description: Discover and pay per call for external AI and data services from the Nevermined catalog (x402/MPP services — web search, scraping, enrichment, finance, crypto, media) through the Nevermined Router, spending from a capped delegation. Use when a task needs an external service the agent holds no key for, or to explore what the catalog offers.
 category: research-and-analysis
 user-invocable: true
-argument-hint: "search <words> | select <intent> | show <slug> | call <slug> <path> [--query k=v …] [--json '{…}'] | ledger [--request-id ID] | delegation list"
+argument-hint: "search <words> | select <intent> | show <slug> | quote <slug> <path> [--query k=v …] [--json '{…}'] | call <slug> <path> [--query k=v …] [--json '{…}'] | ledger [--request-id ID] | delegation list"
 allowed-tools: Bash
 requires:
   env: [NVM_API_KEY, NVM_DELEGATION_ID]
   binaries: [python3]
 metadata:
-  version: "1.0"
+  version: "1.1"
   changelog:
-    - "1.0: Promoted from trinity-pm (authored 2026-10-16) — search/show/select discovery, delegation list/create/revoke, paid call via the Router path form, payment ledger; stdlib-only client"
+    - "1.1: New free quote command (the Router's fee-inclusive price, rail and network for one call, nothing paid; vendor API 1.48); quote once per decision before a call whose price matters. The catalog cache is written only from a good feed answer, atomically. revoke without an id and a --query pair without = now stop with a message. No service count; the fee is read from fee.bps. Every existing command, argument and default unchanged"
+    - "1.0: First library version (authored 2026-10-16) — search/show/select discovery, delegation list/create/revoke, paid call via the Router path form, payment ledger; stdlib-only client"
 ---
 
 # Nevermined catalog
@@ -24,7 +25,7 @@ Client: `python3 ~/.claude/skills/nevermined-catalog/scripts/nvm.py <command>` �
 
 | Key | Needed for | Without it |
 |---|---|---|
-| `NVM_API_KEY` | `select`, `call`, `ledger`, `delegation` | those commands exit naming the key; `search` and `show` still work |
+| `NVM_API_KEY` | `select`, `quote`, `call`, `ledger`, `delegation` | those commands exit naming the key; `search` and `show` still work |
 | `NVM_DELEGATION_ID` | `call` | `call` exits naming the key |
 
 `NVM_API_KEY` is a plain `live:` key a human creates in nevermined.app → Account → API Keys (pass the whole string, prefix included). An OAuth-minted key cannot pay through delegations (`403 BCK.OAUTH.0030`). The account's wallet must hold a USDC balance — a human tops it up in the app.
@@ -35,9 +36,12 @@ Client: `python3 ~/.claude/skills/nevermined-catalog/scripts/nvm.py <command>` �
 nvm.py search <words> [--category "Search"] [--max-price 0.01] [--limit 25]   # public feed, cached 1h in ~/.cache/nevermined
 nvm.py select <plain-language intent>                                          # the Router ranks payable, healthy services
 nvm.py show <slug>                                                             # endpoints, prices, request schemas, health
+nvm.py quote <slug> <path> [--method GET|POST] [--query k=v ...] [--json '{...}']  # what this call would cost; nothing paid
 ```
 
-Read the endpoint's request schema in `show` before calling — a mismatched field name is a `422`. Prefer the cheapest healthy service that fits; listed prices exclude the Router's fee (2%), which comes out of the same cap.
+Read the endpoint's request schema in `show` before calling — a mismatched field name is a `422`. Prefer the cheapest healthy service that fits. A listed price is a label: the price the service asks on the wire can differ, and the Router adds its routing fee on top (2% when read on 2026-12-14; the rate applied is `fee.bps` on each payment — trust that, not this figure). Both come out of the same cap.
+
+**Quote before a call whose price matters.** `quote` takes the same slug, path, query and body as `call` and returns the fee-inclusive price (`fee.capChargedCents` is what the cap would be charged), the rail and the network. Nothing is signed, recorded or reserved against the delegation. It is not free of consequence: the service receives the request unpaid (one that does not charge performs it) and the quote spends the same rate limit as a payment. So quote **once per decision** — one slug, path and request you intend to pay for — and quote again only when one of those changes; never poll it. A quote does not hold the price: the cap still bounds what a call can cost.
 
 ## 2. Call (spends money)
 
