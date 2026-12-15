@@ -5,7 +5,7 @@
 #
 # NOTE: prompts containing double quotes break this script's JSON payload.
 # Prefer scripts/generate_image.py (handles JSON escaping properly).
-# Cost: $0.067/image | Free: 500/day | Time: ~22 sec
+# Cost: USD 0.067 per 1K image, no free tier (vendor pricing page, read 2026-12-13) | Time: ~22 sec
 
 set -e
 
