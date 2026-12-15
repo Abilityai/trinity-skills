@@ -51,7 +51,7 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 | `project-status` | 2.0 | mirrored · abilities | Status for ONE managed project |
 | `project-steward` | 2.1 | mirrored · abilities | On a Trinity instance with Projects (standard 3.0, §28–§37), stewards a project in the platform only |
 | `project-task` | 2.0.0 | mirrored · abilities | On a Trinity instance with Projects (standard 3.0, §28–§37), creates a task in the platform project only — create_project_task with the §33  |
-| `propose-improvements` | 1.0 | library | The standard procedure by which an agent researches its market and its own record, then proposes improvements for a human or superior agent  |
+| `propose-improvements` | 1.1 | library | The standard procedure by which an agent researches its market and its own record, then proposes improvements for a human or superior agent  |
 | `roadmap` | 1.0 | mirrored · abilities | Strategic view of the agent backlog — open issues grouped by skill, showing which areas have the most work |
 | `sprint` | 1.0 | mirrored · abilities | Human-supervised development cycle — orchestrates roadmap → claim → autoplan → implement → commit for one skill issue |
 | `work-loop` | 1.3 | mirrored · abilities | Autonomous work loop — pick one backlog issue, execute it, close it, exit |
