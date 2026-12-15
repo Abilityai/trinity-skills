@@ -1,14 +1,15 @@
 ---
 name: nano-banana-image-generator
-description: Generate images using Google's Nano Banana 2 (Gemini 3.1 Flash Image). Use when creating infographics, diagrams, thumbnails, social media graphics, or any AI-generated images. Costs $0.067/image.
+description: Generate images using Google's Nano Banana 2 (Gemini 3.1 Flash Image). Use when creating infographics, diagrams, thumbnails, social media graphics, or any AI-generated images. Image output is billed by the vendor.
 allowed-tools: Bash, Read, Write
 category: visual-communication
 requires:
   env: [GEMINI_API_KEY, GOOGLE_API_KEY]
   binaries: [python3]
 metadata:
-  version: "1.1.1"
+  version: "1.1.2"
   changelog:
+    - "1.1.2: Re-read 2026-12-13. A private person's name and private style-guide path removed: brand styling now follows the caller's own guide, the dark style is an example; complexity limits are recommended, not mandatory. Facts corrected against the vendor's pricing page (read 2026-12-13): image output has no free tier, one dated price for the model and size the scripts use, no stale second price or Preview naming; what a no-billing error and a retired model ID mean. The two Python scripts send the key in the x-goog-api-key header instead of the URL. Same arguments, flags, output files and requires:"
     - "1.1.1: Fix — the runtime replaces every dollar-digit placeholder in a skill body with the words the skill was invoked with, so dollar-digit text here was rewritten on runs with arguments. Shell positionals are now ${0}/${1}, intended placeholders $ARGUMENTS[0], and prices are written in USD (library validator rule arg-substitution, 2026-10-10)"
     - "1.1: GA model ID gemini-3.1-flash-image across all three scripts (was the -preview ID; both resolve today, the GA one is the stable contract); generate_image.py is now the preferred entry point (proper JSON escaping + aspect ratio) and generate.sh is documented as the fallback that breaks on prompts containing double quotes; stale Gemini 2.5 header comments fixed. Folded back from a field copy's 2026-07-11 audit (library becomes the single source)"
     - "1.0: Promoted to trinity-skills library (2026-08-04)"
@@ -49,16 +50,17 @@ All three scripts call the same model: `gemini-3.1-flash-image`.
 
 ## Pricing & Limits
 
-- **Cost**: USD 0.067 per image
-- **Free tier**: 500 requests/day
-- **Generation time**: ~22 seconds
+- **Cost**: USD 0.067 per 1K image for `gemini-3.1-flash-image`, the size these scripts make (the vendor's Gemini API pricing page, read 2026-12-13). Prices change: check that page before quoting a cost to anyone.
+- **Billing**: image output has no free tier. A key on a project without billing gets a quota or permission error from the API: enable billing on the key's project, then run again.
+- **Model retired**: the scripts call `gemini-3.1-flash-image` by name. If calls fail with "model not found", check the vendor's model list for its successor.
+- **Generation time**: ~22 seconds (not re-measured 2026-12-13)
 - **Resolution**: 1024x1024 (square), 1344x768 (16:9)
 
 ## Best Practices
 
 For detailed prompt engineering and brand styling guidelines, see [best_practices.md](best_practices.md).
 
-### Critical Constraints
+### Recommended Limits
 
 | Element | Maximum |
 |---------|---------|
@@ -79,11 +81,11 @@ with 4-5 supporting elements. Use white text, DM Sans font, bold titles.
 LinkedIn post, gradient, red, white, large text, 15 boxes, arrows everywhere
 ```
 
-### Brand Styling (Eugene's)
+### Brand Styling
 
-Include in prompts for brand consistency:
+When the caller gives a brand guide, put its colours and font in the prompt. Otherwise this dark style is an example, not a rule:
 ```
-Use Eugene's brand style: black background (#000000), white text (#ffffff),
+Use this style: black background (#000000), white text (#ffffff),
 DM Sans font, bold 700 weight for titles, clean minimal design.
 ```
 
