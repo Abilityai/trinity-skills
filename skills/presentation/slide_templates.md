@@ -39,13 +39,17 @@ Presentations read at projection / screen-share distance (3-30 ft), not at mobil
 | **Content bullet label** | **26px** JetBrains Mono 500 caps, gray-2 | Body chrome | Optional mono label above each bullet for taxonomy |
 | **Statement** | **104px** DM Sans 700, line-height 1.05 | Display | Statement slides - the manifesto / quote |
 | **Statement attribution** | **32px** JetBrains Mono 500 caps, red | Display chrome | Statement slides - the source / speaker |
-| **Closing title** | **120px** DM Sans 700, line-height 0.96 | Display | Final slide - "Thanks." / "Build something real." |
+| **Closing title** | **120px** DM Sans 700, line-height 0.96 | Display | Final slide - "Thanks." / "Finish something real." |
 | **Eyebrow** | **28px** JetBrains Mono 500 caps, red, 0.22em tracking | Chrome | Top eyebrow strip on content slides |
 | **Footer** | **26px** JetBrains Mono 500 caps, gray-3, 0.14em tracking | Chrome | Brand + page progress |
 
-**MINIMUM SIZE RULE (LOCKED, inherited from design_system.md):** every text element >= 26px in the 1920 canvas. Chrome at 26-30px, body content at 38-44px, display at 80-160px.
+**MINIMUM SIZE RULE (LOCKED, inherited from `brand_defaults.md` §2):** every text element >= 26px in the 1920 canvas. Chrome at 26-30px, body content at 38-44px, display at 80-160px.
 
 **WEIGHT RULE (LOCKED, inherited):** no bold anywhere by default. Bold (700+) appears ONLY on the `.accent` span inside a title - a single emphasized word that gets the muted-red color too.
+
+## Strip and footer values
+
+`{Speaker}`, `{date}`, `{org}` (and `{module}` on a statement) are filled from the slide's `Speaker:` / `Source:` field in the source, and `{contact N}` from its `Contact N:` lines. A part the source leaves empty is left out of the strip or list, never printed as braces.
 
 ## Slide-progress footer (LOCKED)
 
@@ -84,7 +88,7 @@ Five slide types. Each one is a separate HTML template that imports the same fon
 
 ### 1. Cover
 
-Slide 01. Sets the talk's headline + speaker + date. **Full-bleed hero with text overlay** (Universe A or B). The cover IS the visual hook - go big on the headline.
+Slide 01. Sets the talk's headline + speaker + date. **Full-bleed hero with text overlay**. The cover IS the visual hook - go big on the headline.
 
 **Structure:**
 ```
@@ -99,7 +103,7 @@ Slide 01. Sets the talk's headline + speaker + date. **Full-bleed hero with text
 |  (DM Sans 700, 160px, white, accent word in red)         |
 |                                                          |
 |  One-sentence deck describing what the talk delivers.    |
-|  (DM Sans 400, 44px, gray-2)                             |
+|  (DM Sans 400, 44px, white)                              |
 |                                                          |
 |  {SPEAKER} · {DATE} · {ORG}                 |
 |  (mono caps, 28px, gray-3, bottom strip)                 |
@@ -112,14 +116,14 @@ Slide 01. Sets the talk's headline + speaker + date. **Full-bleed hero with text
   <div class="hero-bg"><img src="file:///.../slide_01_hero_source.png"></div>
   <div class="hero-overlay"></div>
   <div class="content">
-    <div class="eyebrow">Agent Architecture · Workshop Series</div>
-    <h1 class="cover-title">Decomposition isn't<br>the <span class="accent">win</span>.</h1>
-    <p class="cover-deck">Why most "AI agents" plateau at planning - and what the architecture of an agent that actually ships looks like.</p>
+    <div class="eyebrow">Service Operations · Team Workshop</div>
+    <h1 class="cover-title">Busy isn't<br>the <span class="accent">win</span>.</h1>
+    <p class="cover-deck">Why most small service teams plateau at scheduling - and what the routine of a team that actually finishes looks like.</p>
   </div>
   <div class="cover-strip">
     <span>{Speaker}</span>
-    <span>June 2026</span>
-    <span>ability.ai</span>
+    <span>{date}</span>
+    <span>{org}</span>
   </div>
 </div>
 ```
@@ -152,7 +156,7 @@ Slide 01. Sets the talk's headline + speaker + date. **Full-bleed hero with text
 }
 .stage-cover .cover-title .accent { color: var(--red); }
 .stage-cover .cover-deck {
-  /* Prose colour rule (design_system.md): cover deck is ALWAYS white, never gray. */
+  /* Prose colour rule (brand_defaults.md §3): cover deck is ALWAYS white, never gray. */
   font-family: 'DM Sans'; font-weight: 400;
   font-size: 44px; line-height: 1.3; color: var(--white);
   margin: 0; max-width: 1400px;
@@ -236,7 +240,7 @@ A divider between major parts of the talk. Massive number + section name. Full-b
 
 ### 3. Content (the workhorse - reuses the design system picture-card)
 
-The most common slide. Picture-card on one side + title + bullets on the other. Uses the **picture-card placement** described in `brand_defaults.md` §4 (textless imagery, dimmed under text) - see the design system. This is the same layout demonstrated in `examples/example_content_slide.html`.
+The most common slide. Picture-card on one side + title + bullets on the other. Uses the **picture-card placement** described in `brand_defaults.md` §4 (textless imagery, dimmed under text) - see the design system.
 
 **Structure:**
 ```
@@ -262,33 +266,33 @@ The most common slide. Picture-card on one side + title + bullets on the other. 
 ```html
 <div class="slide stage-content">
   <div class="content-wrap">
-    <div class="eyebrow">Agent Architecture · Module 03</div>
+    <div class="eyebrow">Service Operations · Module 03</div>
     <div class="main">
       <div class="picture-card">
         <img src="file:///.../slide_03_hero_source.png">
       </div>
       <div class="text-stack">
-        <h1 class="content-title">Decomposition<br>isn't the <span class="accent">win</span>.</h1>
+        <h1 class="content-title">Busy<br>isn't the <span class="accent">win</span>.</h1>
         <ul class="bullets">
           <li>
             <span class="arrow">→</span>
             <span>
               <span class="bullet-label">Planning</span>
-              Splitting a task into steps is table stakes. Every framework does it.
+              Splitting a job into steps is table stakes. Every team does it.
             </span>
           </li>
           <li>
             <span class="arrow">→</span>
             <span>
               <span class="bullet-label">The real moat</span>
-              Memory, delegation, recovery from your own bad output.
+              Records, handoffs, catching your own mistakes.
             </span>
           </li>
           <li>
             <span class="arrow">→</span>
             <span>
               <span class="bullet-label">Test</span>
-              If your agent can't revise itself mid-run, it's a chatbot in a wrapper.
+              If your team can't fix a job mid-week, it's a queue with a logo.
             </span>
           </li>
         </ul>
@@ -385,9 +389,9 @@ A single big quote / insight. Full-bleed hero with the statement overlaid - cent
 |                                                          |
 |                                                          |
 |                                                          |
-|   "If your agent can't revise itself                     |
-|    mid-run, it's a chatbot                               |
-|    in a wrapper."                                        |
+|   "If your team can't fix a job                          |
+|    mid-week, it's a queue                                |
+|    with a logo."                                         |
 |    (DM Sans 700, 104px, white)                           |
 |                                                          |
 |    {SPEAKER} · {MODULE} (mono red 32px)            |
@@ -402,7 +406,7 @@ A single big quote / insight. Full-bleed hero with the statement overlaid - cent
   <div class="hero-bg"><img src="file:///.../slide_07_hero_source.png"></div>
   <div class="hero-overlay"></div>
   <div class="content">
-    <p class="statement">If your agent can't revise itself mid-run,<br>it's a chatbot in a <span class="accent">wrapper</span>.</p>
+    <p class="statement">If your team can't fix a job mid-week,<br>it's a queue with a <span class="accent">logo</span>.</p>
     <p class="attribution">{Speaker} · {module}</p>
   </div>
   <div class="footer">
@@ -454,11 +458,11 @@ Slide N. Thanks / CTA / contact. Text-focused. The hero can be a smaller picture
 | (DM Sans 700, 120px, white, accent word red)             |
 |                                                          |
 | One short closing line - what to do next.                |
-| (DM Sans 400, 40px, gray-2)                              |
+| (DM Sans 400, 40px, white)                               |
 |                                                          |
-| → Twitter: x.com/evyborov                                |
-| → {contact / handle}                |
-| → Workshop signup: trinity.ability.ai                    |
+| → {contact 1}                                            |
+| → {contact 2}                                            |
+| → {contact 3}                                            |
 |                                                          |
 | {SPEAKER} · {DATE} · {ORG}                  |
 +----------------------------------------------------------+
@@ -469,18 +473,18 @@ Slide N. Thanks / CTA / contact. Text-focused. The hero can be a smaller picture
 <div class="slide stage-closing">
   <div class="content">
     <div class="eyebrow">Closing · Contact</div>
-    <h1 class="closing-title">Build something <span class="accent">real</span>.</h1>
-    <p class="closing-deck">Trinity is open source. Start with the docs, run an agent in 10 minutes.</p>
+    <h1 class="closing-title">Finish something <span class="accent">real</span>.</h1>
+    <p class="closing-deck">The checklist is free. Start with one job, finish it this week.</p>
     <ul class="contact-list">
-      <li><span class="arrow">→</span> trinity.ability.ai</li>
-      <li><span class="arrow">→</span> github.com/Abilityai/trinity</li>
-      <li><span class="arrow">→</span> x.com/evyborov</li>
+      <li><span class="arrow">→</span> {contact 1}</li>
+      <li><span class="arrow">→</span> {contact 2}</li>
+      <li><span class="arrow">→</span> {contact 3}</li>
     </ul>
   </div>
   <div class="cover-strip">
     <span>{Speaker}</span>
-    <span>June 2026</span>
-    <span>ability.ai</span>
+    <span>{date}</span>
+    <span>{org}</span>
   </div>
 </div>
 ```
@@ -505,7 +509,7 @@ Slide N. Thanks / CTA / contact. Text-focused. The hero can be a smaller picture
 }
 .stage-closing .closing-title .accent { color: var(--red); }
 .stage-closing .closing-deck {
-  /* Prose colour rule (design_system.md): closing deck is ALWAYS white, never gray. */
+  /* Prose colour rule (brand_defaults.md §3): closing deck is ALWAYS white, never gray. */
   font-family: 'DM Sans'; font-weight: 400;
   font-size: 40px; line-height: 1.3; color: var(--white);
   margin: 0 0 56px 0; max-width: 1400px;
