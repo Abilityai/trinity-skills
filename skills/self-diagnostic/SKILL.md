@@ -4,14 +4,17 @@ description: Run self-diagnostics on the agent to verify skills, commands, agent
 allowed-tools: Read, Bash, Grep, Glob, Task
 category: workspace
 metadata:
-  version: "1.0"
+  version: "1.1"
   changelog:
+    - "1.1: Every PASS/FAIL/INFO line now comes from the bundled scripts/diagnose.sh, not from the model; skills are read from the project and the user-level skills folder, and each skill's declared requires (env names set and non-empty, binaries on PATH) is checked without printing a value; sub-agents need name and description; quick keeps the 1.0 categories without the new requirements check; custom-tests.sh is listed, never run; the report opens with the answer and names what it did not check; the remote-installer hint is gone"
     - "1.0: Promoted to trinity-skills library (2026-08-04)"
 ---
 
 # Agent Self-Diagnostic
 
-Run comprehensive diagnostics to verify all agent components are functioning correctly.
+> ℹ️ **First, set expectations:** before anything else, print one short line with this skill's version and its most recent change — the top entry of `metadata.changelog` above — e.g. `self-diagnostic vX.Y — recent: <summary>`. Then proceed.
+
+Tell the agent, read-only, whether the skills, commands, sub-agents and tools it holds can run — the answer first, and what was not checked said plainly.
 
 ## Quick Start
 
@@ -26,6 +29,7 @@ Run specific test category:
 /self-diagnostic commands-only
 /self-diagnostic agents-only
 /self-diagnostic dependencies-only
+/self-diagnostic quick
 ```
 
 ## Arguments
@@ -36,136 +40,56 @@ $ARGUMENTS
 
 **CRITICAL: These diagnostics are READ-ONLY and NEVER modify data.**
 
-- All tests use read-only operations (list, read, check)
-- NO file creation during tests
-- NO API calls to paid services
-- Test outputs go to `/tmp/agent-diagnostic/` only
+- Every check is a read: list, read, `test`, `command -v`
+- NO file creation, NO install, NO network or paid-service call
+- NO code supplied by the agent is run (custom test files are listed, not run)
+- An environment variable is checked by **name** only; its value is never printed
+
+## How to Run
+
+The checks are done by one bundled script, so every line is the result of a check that ran. Run it from the agent's root folder with the argument this skill was called with (`full` when there is none):
+
+```bash
+bash "<this skill's folder>/scripts/diagnose.sh" <the argument, or full>
+```
+
+`<this skill's folder>` is the folder that holds this SKILL.md. Two optional environment variables change where it looks:
+
+- `AGENT_ROOT` — the agent's root folder (default: the current folder)
+- `SKILLS_DIRS` — colon-separated skill folders to read (default: the project skills folder under the agent root, then the user-level skills folder in the home folder)
+
+**Relay what the script prints. Never write a PASS, FAIL or INFO line yourself**, and never turn an INFO into a PASS. If the script cannot be found or does not run, say so and stop: a check that did not run is reported as not run.
 
 ---
 
 ## Diagnostic Categories
 
-### 1. Infrastructure Tests
+### 1. Infrastructure
 
-Verify core directories exist:
+- The agent's config folder, each skills folder, the commands folder and the sub-agents folder.
+- A missing project skills folder is INFO when another skills folder exists; FAIL only when no skills folder exists at all.
 
-```bash
-# Test 1.1: Check .claude directory exists
-AGENT_ROOT="${AGENT_ROOT:-.}"
-test -d "$AGENT_ROOT/.claude" && echo "PASS: .claude directory exists" || echo "FAIL: .claude directory missing"
+### 2. Dependencies
 
-# Test 1.2: Check skills directory
-test -d "$AGENT_ROOT/.claude/skills" && echo "PASS: skills directory exists" || echo "FAIL: skills directory missing"
+- `python3` and `git`: FAIL when missing.
+- `node` and `uv`: INFO when missing (optional).
 
-# Test 1.3: Check commands directory
-test -d "$AGENT_ROOT/.claude/commands" && echo "PASS: commands directory exists" || echo "INFO: commands directory not present"
+### 3. Skills
 
-# Test 1.4: Check agents directory
-test -d "$AGENT_ROOT/.claude/agents" && echo "PASS: agents directory exists" || echo "INFO: agents directory not present"
-```
+For every skill in every skills folder:
 
-### 2. Dependency Tests
+- `SKILL.md` present, frontmatter present, `name` and `description` both set — else FAIL.
+- A skill name found in two folders is INFO, naming both places (which copy is used depends on the runtime).
+- **Declared requirements** (not run by `quick`): every name under `requires.env` must be set and non-empty, every `requires.binaries` must be on PATH; a miss is FAIL `skill '<name>' cannot run here: missing env:<NAME> binary:<bin>`. A skill with no `requires:` is INFO, not PASS.
+- A `custom-tests.sh` (in `.claude/self-diagnostic/` under the agent root, or the older place inside this skill's folder) is INFO `present, not run`. Run it yourself only when a person asks, as its own step.
 
-Verify external dependencies are installed:
+### 4. Commands
 
-```bash
-# Test 2.1: Python available
-python3 --version 2>/dev/null && echo "PASS: Python3 available" || echo "FAIL: Python3 not found"
+Every `.claude/commands/*.md` has frontmatter with a `description` — else FAIL.
 
-# Test 2.2: Node.js available (optional)
-node --version 2>/dev/null && echo "PASS: Node.js available" || echo "INFO: Node.js not found"
+### 5. Agents
 
-# Test 2.3: uv package manager (optional)
-uv --version 2>/dev/null && echo "PASS: uv available" || echo "INFO: uv not found (install: curl -LsSf https://astral.sh/uv/install.sh | sh)"
-
-# Test 2.4: Git available
-git --version 2>/dev/null && echo "PASS: Git available" || echo "FAIL: Git not found"
-```
-
-### 3. Skills Validation Tests
-
-Verify skills are properly configured:
-
-```bash
-AGENT_ROOT="${AGENT_ROOT:-.}"
-
-# Test 3.1: List all skills and validate structure
-for skill_dir in "$AGENT_ROOT"/.claude/skills/*/; do
-  if [ -d "$skill_dir" ]; then
-    skill_name=$(basename "$skill_dir")
-    if [ -f "${skill_dir}SKILL.md" ]; then
-      # Check for required frontmatter
-      if head -1 "${skill_dir}SKILL.md" | grep -q "^---"; then
-        if grep -q "^name:" "${skill_dir}SKILL.md" && grep -q "^description:" "${skill_dir}SKILL.md"; then
-          echo "PASS: Skill '$skill_name' - valid metadata"
-        else
-          echo "FAIL: Skill '$skill_name' - missing name or description"
-        fi
-      else
-        echo "FAIL: Skill '$skill_name' - missing frontmatter"
-      fi
-    else
-      echo "FAIL: Skill '$skill_name' - missing SKILL.md"
-    fi
-  fi
-done
-```
-
-### 4. Commands Validation Tests
-
-Verify commands are properly configured:
-
-```bash
-AGENT_ROOT="${AGENT_ROOT:-.}"
-
-# Test 4.1: List all commands and validate structure
-if [ -d "$AGENT_ROOT/.claude/commands" ]; then
-  for cmd_file in "$AGENT_ROOT"/.claude/commands/*.md; do
-    if [ -f "$cmd_file" ]; then
-      cmd_name=$(basename "$cmd_file" .md)
-      if head -1 "$cmd_file" | grep -q "^---"; then
-        if grep -q "^description:" "$cmd_file"; then
-          echo "PASS: Command '/$cmd_name' - valid metadata"
-        else
-          echo "FAIL: Command '/$cmd_name' - missing description"
-        fi
-      else
-        echo "FAIL: Command '/$cmd_name' - missing frontmatter"
-      fi
-    fi
-  done
-else
-  echo "INFO: No commands directory found"
-fi
-```
-
-### 5. Agents Validation Tests
-
-Verify sub-agents are properly configured:
-
-```bash
-AGENT_ROOT="${AGENT_ROOT:-.}"
-
-# Test 5.1: List all agents and validate structure
-if [ -d "$AGENT_ROOT/.claude/agents" ]; then
-  for agent_file in "$AGENT_ROOT"/.claude/agents/*.md; do
-    if [ -f "$agent_file" ]; then
-      agent_name=$(basename "$agent_file" .md)
-      if head -1 "$agent_file" | grep -q "^---"; then
-        if grep -q "^name:" "$agent_file" || grep -q "^description:" "$agent_file"; then
-          echo "PASS: Agent '$agent_name' - valid metadata"
-        else
-          echo "FAIL: Agent '$agent_name' - missing name or description"
-        fi
-      else
-        echo "FAIL: Agent '$agent_name' - missing frontmatter"
-      fi
-    fi
-  done
-else
-  echo "INFO: No agents directory found"
-fi
-```
+Every sub-agent file has frontmatter with both `name` and `description` — else FAIL.
 
 ---
 
@@ -175,8 +99,10 @@ Present results as:
 
 ```markdown
 # Agent Self-Diagnostic Report
+**Answer:** HEALTHY — or — N failures. First to fix: [the script's "First to fix" line]. Skills that cannot run here: [names, or none]
 **Run Date:** [current date/time]
 **Agent Root:** [path]
+**Not checked:** MCP servers, network reachability, and the environment of a scheduled run (this ran in this session's environment and PATH)
 
 ## Summary
 | Category | Passed | Failed | Info |
@@ -205,8 +131,12 @@ Present results as:
 [Results...]
 
 ## Recommendations
-[Any issues found and suggested fixes]
+[Each FAIL with the fix it needs: which key or binary to provide, which frontmatter line to add. Never a command that installs or downloads.]
+
+DIAGNOSTIC <healthy|failing> fails=<n> unmet=<n>
 ```
+
+The table always holds all five categories; one the argument did not select reads `not run` in each column. The script's headings are the ones above. The last line is the script's own last line, copied as printed, so another step can read it.
 
 ---
 
@@ -215,29 +145,20 @@ Present results as:
 Based on $ARGUMENTS:
 
 - **No arguments or "full"**: Run all tests
-- **"skills-only"**: Only test skills validation
-- **"commands-only"**: Only test commands validation
-- **"agents-only"**: Only test agents validation
-- **"dependencies-only"**: Only test infrastructure + dependencies
-- **"quick"**: Only run validation tests (skip functional)
+- **"skills-only"**: Only skills validation, with declared requirements
+- **"commands-only"**: Only commands validation
+- **"agents-only"**: Only agents validation
+- **"dependencies-only"**: Only infrastructure + dependencies
+- **"quick"**: Every category as in version 1.0, without the declared-requirements check of skills
+
+An unknown argument runs `full` and says so.
 
 ---
 
 ## Extending This Diagnostic
 
-To add custom tests for your agent:
+Checks of your own belong in the agent's own repository, not in this skill's folder (the library replaces this folder when it updates):
 
-1. Create a `custom-tests.sh` in this skill directory
-2. The diagnostic will source and run it if present
-3. Use the same PASS/FAIL/INFO output format
-
-Example custom test:
-```bash
-# custom-tests.sh
-# Test custom integration
-if curl -s --max-time 5 "https://your-api.com/health" | grep -q "ok"; then
-  echo "PASS: Custom API reachable"
-else
-  echo "FAIL: Custom API unreachable"
-fi
-```
+1. Create `.claude/self-diagnostic/custom-tests.sh` under the agent root
+2. This diagnostic lists it as `INFO: custom tests present, not run`; it never runs it, so its read-only promise holds
+3. Run it as a separate step when a person asks, using the same PASS/FAIL/INFO line format
