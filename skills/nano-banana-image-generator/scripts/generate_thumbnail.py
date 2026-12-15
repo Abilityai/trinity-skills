@@ -46,7 +46,8 @@ if not API_KEY:
     print("Error: No API key found. Set GOOGLE_API_KEY or GEMINI_API_KEY.")
     sys.exit(1)
 
-URL = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key={API_KEY}"
+URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent"
+HEADERS = {"x-goog-api-key": API_KEY}
 
 
 def generate_thumbnail(prompt: str, output_path: str, aspect_ratio: str = "16:9"):
@@ -72,7 +73,7 @@ def generate_thumbnail(prompt: str, output_path: str, aspect_ratio: str = "16:9"
         }
     }
 
-    response = requests.post(URL, json=payload)
+    response = requests.post(URL, json=payload, headers=HEADERS)
     data = response.json()
 
     if "candidates" not in data:

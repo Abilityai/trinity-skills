@@ -49,7 +49,7 @@ Load fonts (same as every brand skill):
 
 ## Dual theme (LOCKED palettes)
 
-Dark is the default and is byte-identical to the brand system. Light is a print-friendly variant - the ONLY place in Ruby's asset library where the canvas is not black, justified because printed/shared one-pagers waste ink on a black field. Set the theme with `data-theme` on the `<html>` element (dark = no attribute, light = `data-theme="light"`).
+Dark is the default and is byte-identical to the brand system. Light is a print-friendly variant - the ONLY place in this family of skills where the canvas is not black, justified because printed/shared one-pagers waste ink on a black field. Set the theme with `data-theme` on the `<html>` element (dark = no attribute, light = `data-theme="light"`).
 
 ```css
 :root {                              /* DARK (default) */
@@ -200,10 +200,10 @@ Portrait: `margin: -40px -56px 18px; height: 90px;` (matches the portrait page p
 <div class="page-header">
   <div>
     <div class="eyebrow">Company One-Pager · 2026</div>
-    <h1 class="ph-title">Ability<span class="accent">.ai</span></h1>
-    <p class="ph-valueprop">Deploy an entire autonomous department in the cloud - not just an agent on your laptop.</p>
+    <h1 class="ph-title">Example<span class="accent">Co</span></h1>
+    <p class="ph-valueprop">Fresh lunches for small offices - ordered in one message, billed once a month.</p>
   </div>
-  <div class="ph-wordmark">trinity.ability.ai</div>
+  <div class="ph-wordmark">example.com</div>
 </div>
 ```
 
@@ -250,9 +250,9 @@ One huge number. Use AT MOST ONE per page - it's the thing the eye lands on firs
 
 ```html
 <div class="block card herostat">
-  <div class="hs-value">72<span class="unit">K</span></div>
-  <div class="hs-label">YouTube subscribers</div>
-  <div class="hs-delta">+18K in 90 days</div>
+  <div class="hs-value">12<span class="unit">K</span></div>
+  <div class="hs-label">Lunches delivered</div>
+  <div class="hs-delta">+3K in 90 days</div>
 </div>
 ```
 ```css
@@ -273,7 +273,7 @@ The density workhorse. Summary numbers up top, right under the header. Cap at 6.
 <div class="row">
   <div class="block card kpi"><div class="k-value">3.2×</div><div class="k-label">ARR growth</div><div class="k-delta">YoY</div></div>
   <div class="block card kpi"><div class="k-value">94%</div><div class="k-label">Net retention</div><div class="k-delta neutral">trailing 12mo</div></div>
-  <div class="block card kpi"><div class="k-value">40+</div><div class="k-label">Enterprise pilots</div><div class="k-delta neutral">active</div></div>
+  <div class="block card kpi"><div class="k-value">40+</div><div class="k-label">Office clients</div><div class="k-delta neutral">active</div></div>
 </div>
 ```
 ```css
@@ -294,8 +294,8 @@ CSS columns force a short measure (the readability win at small type). Keep to ~
 <div class="block card">
   <div class="block-title">The problem</div>
   <div class="prose two-col">
-    <p>Local AI agents run on one laptop, forget between sessions, and never get governed. Enterprises can't ship them.</p>
-    <p>Trinity runs whole departments of agents in the cloud - persistent memory, audit trails, approval gates, self-hosted.</p>
+    <p>Small offices order lunch one person at a time, by phone, with a receipt each. Nobody tracks diets.</p>
+    <p>Example Co takes the whole office order in one message, labels every diet and bills once a month.</p>
   </div>
 </div>
 ```
@@ -316,9 +316,9 @@ CSS columns force a short measure (the readability win at small type). Keep to ~
 <div class="block card">
   <div class="block-title">What we ship</div>
   <ul class="bullets">
-    <li><span class="arrow">→</span><span><span class="b-label">Orchestration</span>Deploy multi-agent departments, not single agents.</span></li>
-    <li><span class="arrow">→</span><span><span class="b-label">Sovereignty</span>Self-hosted. Data never leaves your perimeter.</span></li>
-    <li><span class="arrow">→</span><span><span class="b-label">Governance</span>Audit trails, approval gates, role-based access.</span></li>
+    <li><span class="arrow">→</span><span><span class="b-label">Ordering</span>One message for the whole office.</span></li>
+    <li><span class="arrow">→</span><span><span class="b-label">Billing</span>One invoice a month, by team.</span></li>
+    <li><span class="arrow">→</span><span><span class="b-label">Diets</span>Every box labelled by allergen.</span></li>
   </ul>
 </div>
 ```
@@ -335,13 +335,13 @@ CSS columns force a short measure (the readability win at small type). Keep to ~
 
 ```html
 <div class="block card">
-  <div class="block-title">Local agents vs Trinity</div>
+  <div class="block-title">Alone vs Example Co</div>
   <table class="cmp">
-    <thead><tr><th></th><th>Local agent</th><th>Trinity</th></tr></thead>
+    <thead><tr><th></th><th>Alone</th><th>With us</th></tr></thead>
     <tbody>
-      <tr><td class="col-axis">Scope</td><td>One agent</td><td class="highlight">A department</td></tr>
-      <tr><td class="col-axis">Memory</td><td>Forgets</td><td class="highlight">Persistent</td></tr>
-      <tr><td class="col-axis">Governance</td><td>None</td><td class="highlight">Full audit</td></tr>
+      <tr><td class="col-axis">Order</td><td>One each</td><td class="highlight">One office</td></tr>
+      <tr><td class="col-axis">Diets</td><td>Guessed</td><td class="highlight">Labelled</td></tr>
+      <tr><td class="col-axis">Billing</td><td>Many</td><td class="highlight">Monthly</td></tr>
     </tbody>
   </table>
 </div>
@@ -364,9 +364,9 @@ CSS columns force a short measure (the readability win at small type). Keep to ~
 <div class="block card">
   <div class="block-title">Roadmap</div>
   <div class="timeline">
-    <div class="tl-step"><span class="dot"></span><div class="tl-when">Q1</div><div class="tl-what">Open source</div><div class="tl-desc">Trinity GA on GitHub.</div></div>
-    <div class="tl-step"><span class="dot"></span><div class="tl-when">Q2</div><div class="tl-what">Agent Hub</div><div class="tl-desc">Marketplace launch.</div></div>
-    <div class="tl-step"><span class="dot"></span><div class="tl-when">Q3</div><div class="tl-what">Enterprise</div><div class="tl-desc">SOC2 + SSO.</div></div>
+    <div class="tl-step"><span class="dot"></span><div class="tl-when">Q1</div><div class="tl-what">Second city</div><div class="tl-desc">Opens in spring.</div></div>
+    <div class="tl-step"><span class="dot"></span><div class="tl-when">Q2</div><div class="tl-what">Web app</div><div class="tl-desc">Orders, no call.</div></div>
+    <div class="tl-step"><span class="dot"></span><div class="tl-when">Q3</div><div class="tl-what">Catering</div><div class="tl-desc">Up to 200.</div></div>
   </div>
 </div>
 ```
@@ -432,7 +432,7 @@ Lives in the narrow column (`block w1` beside a `w2` main). Quick facts that don
   <div class="fr-row"><span class="fr-key">Founded</span><span class="fr-val">2024</span></div>
   <div class="fr-row"><span class="fr-key">HQ</span><span class="fr-val">Remote</span></div>
   <div class="fr-row"><span class="fr-key">Stage</span><span class="fr-val">Seed</span></div>
-  <div class="fr-row"><span class="fr-key">License</span><span class="fr-val">Open source</span></div>
+  <div class="fr-row"><span class="fr-key">Team</span><span class="fr-val">14</span></div>
 </div>
 ```
 ```css
