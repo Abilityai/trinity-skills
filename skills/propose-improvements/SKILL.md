@@ -9,13 +9,13 @@ user-invocable: true
 argument-hint: "[run | review | status] [--since YYYY-MM-DD]"
 category: project-management
 requires:
-  binaries: [git, gh]
+  binaries: [git]
 metadata:
   version: "1.1"
   created: 2026-10-18
   updated: 2026-12-15
   changelog:
-    - "1.1: Fixes — cfg() returned each §0 value with its trailing comment (every key of the template has one), now strips it and keeps a quoted value whole; SINCE is set by the resolver (--since, else the anchor, else 14 days ago) as Step 1 already said; a non-dated '## ' heading in a delta feed ends a dated section; the §0 template is fenced with ~~~ so its yaml block no longer cuts it short; examples use placeholders"
+    - "1.1: Fixes — cfg() returned each §0 value with its trailing comment (every key of the template has one), now strips it and keeps a quoted value whole; SINCE is set by the resolver (--since, else the anchor, else 14 days ago) as Step 1 already said; a non-dated '## ' heading in a delta feed ends a dated section; the §0 template is fenced with ~~~ so its yaml block no longer cuts it short; examples use placeholders; requires.binaries drops gh, which no step calls (a contract field)"
     - "1.0: Initial version — the standard procedure by which an agent researches its market and its own record and proposes improvements to a managing human or superior agent. Config in IMPROVEMENT_PROPOSALS.md §0 (sources, inbox, approver role, budget); proposals are asks to a role, decisions land in the inbox entry and the seat decision record; the agent never applies a change itself"
 ---
 
