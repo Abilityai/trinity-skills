@@ -11,12 +11,13 @@ requires:
   binaries: [python3]
   packages: [playwright, pillow]
 metadata:
-  version: "1.2.1"
+  version: "1.3"
   created: 2026-06-04
-  updated: 2026-07-23
+  updated: 2026-12-14
   author: Ability.ai
   locked_design: true
   changelog:
+    - "1.3: Re-read for the library (2026-12-14). Examples and slide skeletons no longer carry one real company's domain, product, repository and a person's handle - the cover and closing strips use {Speaker} {date} {org} from the Speaker field and leave out an empty part; the private Drive folder default and the stranded Drive-upload step are gone (delivery is the caller's job). Two behaviour fixes: each slide takes the template of its declared type (Step 6 now follows Step 2, no longer forcing slide 01 to cover and slide N to closing), and the final report lists [NEEDS] gaps dropped under --autonomous (the promise Headless mode already made). Step 1.5 says a missing field under --autonomous is a failed run; dangling references removed; vendor tool names out of the prose. No argument, flag, default, file written, script, CSS or requires line changed"
     - "1.2.1: Fix — the runtime replaces every dollar-digit placeholder in a skill body with the words the skill was invoked with, so dollar-digit text here was rewritten on runs with arguments. Shell positionals are now ${0}/${1}, intended placeholders $ARGUMENTS[0], and prices are written in USD (library validator rule arg-substitution, 2026-10-10)"
     - "1.2: Promoted to the public trinity-skills library — external dependencies vendored (brand_defaults.md replaces the private design-system doc as a swappable DEFAULT, and it is now the only palette source since slide_templates.md carried none inline; image_concepts.md replaces the cross-skill object library; render_html_to_png.py copied into scripts/), --autonomous headless mode added so the skill is callable as one line, Drive delivery removed, imagery invoked via /nano-banana-image-generator by name, speaker/org details in the slide templates replaced with placeholders, 9.2 MB examples/ folder dropped"
     - "1.1: Add dense slide type - composes /one-pager (16:9) for information-dense slides (dashboards, fact sheets, at-a-glance summaries); density guidance (don't overload content slides); Composes section; deck footer carried via the one-pager footer block"
@@ -49,14 +50,14 @@ Every slide is its own rendered PNG. After all slides render, a final PDF assemb
 - The whole deliverable is ONE dense page (fact sheet, one-sheet, briefing doc) → use `/one-pager` directly (it is composed here only for individual `dense` slides inside a deck)
 - The asset is a single image for social → use a single-image social skill or a diagram skill
 - The asset is a vertical carousel for LinkedIn / IG → use a social-carousel skill (4:5 not 16:9)
-- The asset is a YouTube thumbnail → use `/thumbnails-branded`
-- You need live interactive slides with builds/transitions → presentations skill produces a static PDF; for live builds use Keynote/Google Slides directly
+- The asset is a video thumbnail → use a thumbnail skill (if installed)
+- You need live interactive slides with builds/transitions → this skill produces a static PDF; for live builds use a slide tool directly
 
 ## What makes this distinct
 
 | Approach | Trade-off |
 |----------|-----------|
-| Manual deck in Keynote / Google Slides | Maximum flexibility (builds, transitions) but slow, brand-drift risk, no automatic hero-image generation |
+| Manual deck in a slide tool | Maximum flexibility (builds, transitions) but slow, brand-drift risk, no automatic hero-image generation |
 | a social-carousel skill (4:5) | Same engine, wrong aspect for projection / screen-share |
 | `/presentation` (this skill) | 16:9 native, brand-locked, hero per slide, ships as PDF. ~USD 0.07 × N for hero generation; trades live builds for speed + brand coherence |
 
@@ -73,7 +74,7 @@ Every slide is its own rendered PNG. After all slides render, a final PDF assemb
 
 The presentation skill **reuses** the brand design system rather than maintaining its own. A diagram and a slide in a `/presentation` should look like they came from the same brand. The only presentation-specific spec is `slide_templates.md`, which defines the 16:9 slide-level structure + the presentation-scale type tier.
 
-**Type-scale exception (LOCKED):** the design system typography is tuned for 1080-wide mobile-feed assets. Presentations are designed for projection / screen-share at 1920-wide and read at greater viewer distance, so they use a larger scale defined in `slide_templates.md` (160px cover hook, 80-92px content title, 38-44px body, 26-30px chrome). Everything else from the design system applies verbatim - palette, fonts, weight rule (no bold except `.accent`), imagery system (Universe A picture-card or full-bleed), no-emoji rule.
+**Type-scale exception (LOCKED):** the design system typography is tuned for 1080-wide mobile-feed assets. Presentations are designed for projection / screen-share at 1920-wide and read at greater viewer distance, so they use a larger scale defined in `slide_templates.md` (160px cover hook, 80-92px content title, 38-44px body, 26-30px chrome). Everything else from the design system applies verbatim - palette, fonts, weight rule (no bold except `.accent`), imagery system (picture-card or full-bleed), no-emoji rule.
 
 ## Prerequisites & cold start
 
@@ -82,7 +83,7 @@ or prefix with the directory the skill was injected into.
 
 | Requirement | Needed for | Missing → |
 |---|---|---|
-| `python3` + Playwright/Chromium | rendering every slide (Step 8) | Report the install command (`pip install playwright && playwright install chromium`); **do not claim slides that were never rendered**. |
+| `python3` + Playwright/Chromium | rendering every slide (Step 7) | Report the install command (`pip install playwright && playwright install chromium`); **do not claim slides that were never rendered**. |
 | PIL/Pillow (`pip install pillow`) | PDF assembly | Report the install command; the slide PNGs are still a valid deliverable. |
 | `GEMINI_API_KEY` (fallback `GOOGLE_API_KEY`) | hero imagery | Not fatal — render the deck hero-free (the layouts degrade gracefully) and say so in the delivery report. Held by the `/nano-banana-image-generator` child skill, which fails naming the key. |
 
@@ -124,48 +125,48 @@ Acceptable source format (markdown blocks, one per slide):
 
 ```
 ## Slide 01 — cover
-Eyebrow: Agent Architecture · Workshop Demo
-Title: Decomposition isn't the |win|.
-Deck: Why most "AI agents" plateau at planning - and what the architecture of one that actually ships looks like.
+Eyebrow: Service Operations · Team Workshop
+Title: Busy isn't the |win|.
+Deck: Why most small service teams plateau at scheduling - and what the routine of a team that actually finishes looks like.
 Speaker: {Speaker} · {date} · {org}
-Hero idea: Cathedral interior with glowing atomic loop
+Hero idea: Concrete hall with a glowing looped ring
 
 ## Slide 02 — section
 Number: Part 01
-Title: Delegation.
+Title: Handoffs.
 Hero idea: Deep concrete vault with a single light column
 
 ## Slide 03 — content
-Eyebrow: Module 03 · The four things
-Title: Agents that ship have |four| things.
+Eyebrow: Module 03 · The four habits
+Title: Teams that finish have |four| habits.
 Bullet 1 label: Planning
-Bullet 1 body: Splitting a task into steps. Table stakes - every framework does it.
-Bullet 2 label: Memory
-Bullet 2 body: Persisting state across runs. Most "agents" skip this entirely.
-Bullet 3 label: Delegation
-Bullet 3 body: Spawning sub-agents with bounded scope. Where compound agents emerge.
-Bullet 4 label: Recovery
-Bullet 4 body: Detecting + revising your own bad output. The actual moat.
-Hero idea: Cathedral with glowing atom (reuse incubation_loop)
+Bullet 1 body: Splitting a job into steps. Table stakes - every team does it.
+Bullet 2 label: Records
+Bullet 2 body: Writing down what was done. Most small teams skip this entirely.
+Bullet 3 label: Handoffs
+Bullet 3 body: Passing work on with a clear owner. Where real capacity appears.
+Bullet 4 label: Review
+Bullet 4 body: Catching + fixing your own mistakes. The actual edge.
+Hero idea: Concrete hall with a glowing ring (same scene as the cover)
 
 ## Slide 04 — statement
-Quote: If your agent can't revise itself mid-run, it's a chatbot in a |wrapper|.
+Quote: If your team can't fix a job mid-week, it's a queue with a |logo|.
 Source: {Speaker} · {module}
 Hero idea: Single concrete arch dissolving into amber-rose haze
 
 ## Slide 05 — closing
 Eyebrow: Closing · Contact
-Title: Build something |real|.
-Deck: Trinity is open source. Start with the docs, run an agent in 10 minutes.
-Contact 1: trinity.ability.ai
-Contact 2: github.com/Abilityai/trinity
-Contact 3: x.com/evyborov
+Title: Finish something |real|.
+Deck: The checklist is free. Start with one job, finish it this week.
+Contact 1: {website}
+Contact 2: {email}
+Contact 3: {social handle}
 Speaker: {Speaker} · {date} · {org}
 ```
 
 Conventions inside the source:
 - `|word|` marks the **single `.accent` red word** inside a title (per the no-bold rule)
-- `Hero idea:` is a short verbal description - the skill turns this into a Nano Banana prompt at generation time
+- `Hero idea:` is a short verbal description - the skill turns this into an image prompt at generation time
 - The fields needed per slide type are listed in the "Required fields per slide type" table below
 - `# heading` blocks separate slides; the skill counts these to verify the deck size
 
@@ -184,14 +185,14 @@ A `dense` slide block looks like:
 
 ```
 ## Slide 06 — dense
-Brief: Q3 status at a glance. ARR USD 412K (+14% QoQ). 9 active clients, 2 in onboarding.
-  Pipeline: 6 qualified opps, USD 180K weighted. Trinity OSS: 1.2K stars, 40 deployments.
-  Risks: Xero re-auth pending; 2 renewals in Aug. Roadmap: Agent Hub beta Sep, SOC2 Nov.
+Brief: Q3 status at a glance. Revenue USD 412K (+14% QoQ). 9 active clients, 2 in onboarding.
+  Pipeline: 6 qualified opps, USD 180K weighted. Repeat jobs: 1.2K booked, 40 new sites.
+  Risks: billing-system re-link pending; 2 renewals in Aug. Roadmap: new service line Sep, audit Nov.
 ```
 
 The Brief must contain the actual facts (numbers, names, claims) - `/one-pager` distills but never invents; missing facts surface as `[NEEDS: …]` markers at the gate.
 
-If ANY required field is missing on ANY slide, the skill halts at Step 1.5 below and asks the user to fill in the gaps. No hero generation, no rendering, no PDF until the source is complete.
+If ANY required field is missing on ANY slide, the skill halts at Step 1.5 below and asks the user to fill in the gaps (under `--autonomous`, a failed run: nothing is produced and the gaps are reported). No hero generation, no rendering, no PDF until the source is complete.
 
 ## Process (transactional)
 
@@ -205,7 +206,7 @@ If ANY required field is missing on ANY slide, the skill halts at Step 1.5 below
 
 **Before anything else, parse the source and validate that EVERY slide has EVERY required field for its slide type** (see the "Required fields per slide type" table in the Inputs section above). The skill does NOT invent slide content - if the source is a one-liner like "5 slides on deep agents", that is INSUFFICIENT, and the skill must halt here.
 
-If anything is missing or vague:
+If anything is missing or vague (under `--autonomous` there is nobody to ask: list the gaps slide by slide, report a failed run and produce nothing - see Headless mode):
 
 1. Identify the gaps slide-by-slide. Example:
    ```
@@ -262,43 +263,43 @@ Present the full deck text content (not just headings) inline as plain markdown 
 ```
 ─────────────────────────────────────
 SLIDE 01 / N — COVER
-  Eyebrow:  Agent Architecture · Workshop Series
-  Title:    Decomposition isn't the win.
-  Deck:     Why most "AI agents" plateau at planning - and what the
-            architecture of an agent that actually ships looks like.
-  Hero idea: Cathedral interior with glowing atom-orbit (Universe A,
-             matches the diagram’s scene)
+  Eyebrow:  Service Operations · Team Workshop
+  Title:    Busy isn't the win.
+  Deck:     Why most small service teams plateau at scheduling - and
+            what the routine of a team that actually finishes looks like.
+  Hero idea: Concrete hall with a glowing looped ring (picture-card
+             scene, matches the cover)
 
 SLIDE 02 / N — SECTION
   Number:   Part 01
-  Title:    Delegation.
+  Title:    Handoffs.
   Hero idea: Deep concrete vault with a single light source
 
 SLIDE 03 / N — CONTENT
   Eyebrow:  Module 03
-  Title:    Agents that ship have four things.
+  Title:    Teams that finish have four habits.
   Bullets:
-    → PLANNING — Splitting a task into steps. Table stakes.
-    → MEMORY — Persisting state across runs. Most skip this.
-    → DELEGATION — Spawning sub-agents with bounded scope.
-    → RECOVERY — Detecting + revising your own bad output.
-  Hero idea: Server-cathedral nave with four light columns
+    → PLANNING — Splitting a job into steps. Table stakes.
+    → RECORDS — Writing down what was done. Most skip this.
+    → HANDOFFS — Passing work on with a clear owner.
+    → REVIEW — Catching + fixing your own mistakes.
+  Hero idea: Concrete hall with four light columns
 
 SLIDE 04 / N — STATEMENT
-  Quote:    If your agent can't revise itself mid-run, it's a chatbot
-            in a wrapper.
+  Quote:    If your team can't fix a job mid-week, it's a queue
+            with a logo.
   Source:   {Speaker} · {module}
   Hero idea: Single concrete arch dissolving into amber haze
 
 SLIDE 05 / N — CLOSING
   Eyebrow:  Closing · Contact
-  Title:    Build something real.
-  Deck:     Trinity is open source. Start with the docs, run an
-            agent in 10 minutes.
+  Title:    Finish something real.
+  Deck:     The checklist is free. Start with one job, finish it
+            this week.
   Contacts:
-    → trinity.ability.ai
-    → github.com/Abilityai/trinity
-    → x.com/evyborov
+    → {website}
+    → {email}
+    → {social handle}
 ─────────────────────────────────────
 ```
 
@@ -315,13 +316,11 @@ DO NOT call the nano-banana generator, render any HTML, or build any PDF until t
 
 ### Step 5: Generate N textless hero images
 
-For each slide that needs a hero, call the nano-banana generator with the slide's hero concept. Use the prompt grammar from `image_concepts.md` - soft futurism, brutalist concrete cathedral, OBJECT glows amber-rose as the brand signal.
+For each slide that needs a hero, call the nano-banana generator with the slide's hero concept. Use the prompt grammar from `image_concepts.md` - soft futurism, brutalist concrete interior, OBJECT glows amber-rose as the brand signal.
 
-```bash
 Invoke `/nano-banana-image-generator` **by name** with the built prompt, the output path
 `{output-dir}/slide_{NN}_hero_source.png`, and a 16:9 aspect. Never call a sibling skill's
 internal scripts — the child owns its own interface and credential handling.
-```
 
 Use **`--aspect-ratio 16:9`** for full-bleed and section heroes. Use **`--aspect-ratio 1:1`** for picture-card heroes on content slides (matches the design system's contained-card pattern).
 
@@ -331,12 +330,12 @@ Run sequentially. **Verify each is textless** before authoring HTML.
 
 ### Step 6: Author N HTML files
 
-For each slide, fork the appropriate template from `slide_templates.md`:
-- Slide 01 → **Cover template** (full-bleed hero + title overlay)
+For each slide, fork the template of the type the source declares for it (Step 2) from `slide_templates.md` - usually slide 01 is a `cover` and the last a `closing`, but the declared type decides:
+- `cover` slides → **Cover template** (full-bleed hero + title overlay)
 - `section` slides → **Section template** (full-bleed hero + section number + title overlay)
 - `content` slides → **Content template** (picture-card left or right + title + bullets)
 - `statement` slides → **Statement template** (full-bleed hero + centered manifesto)
-- Slide N → **Closing template** (text-focused, optional small hero, contact + CTA)
+- `closing` slides → **Closing template** (text-focused, optional small hero, contact + CTA)
 
 Each HTML file embeds:
 - The slide's hero image (if applicable) via `file://{output-dir}/slide_{NN}_hero_source.png`
@@ -410,6 +409,7 @@ Report:
 - The PDF path (this is THE deliverable)
 - Per-slide PNG paths (for individual reuse if needed)
 - Total deck size on disk
+- Under `--autonomous`: every `[NEEDS:]` gap dropped from a slide, by slide, and every slide rendered hero-free for want of the image key
 
 ### Step 12: Iterate
 
@@ -423,16 +423,10 @@ Per-slide iteration model (mirrors a social-carousel build):
 | Reorder slides | Renumber files + update slide-progress footers, re-assemble PDF |
 | Add / remove a slide | Reauthor + regenerate; re-assemble PDF |
 
-### Step 13: Persist if approved
+### Step 13: Leave the deliverable in place
 
-Copy the entire `{output-dir}/` directory to a permanent location. By default Drive: `Content/Presentations/` (folder ID `1bDej1OZMKA2WOB33AxeDisA4w-LbJi9d`).
-
-### Step 14: Optional Drive upload
-
-Upload the PDF + all slide PNGs:
-
-Delivery beyond the local output directory (upload, send, publish) is the calling agent's
-job, not this skill's.
+The deck stays in `{output-dir}/`. Copying it elsewhere, uploading, sending or publishing it is
+the calling agent's job, not this skill's.
 
 ## Slide-progress footer (LOCKED)
 
@@ -462,7 +456,7 @@ Return:
 | Text feels small at projection distance | Used the wrong scale | Verify against `slide_templates.md` type tier (160px cover, 80-92px content title, 38-44px body) - do NOT use the design system's 1080-canvas sizes |
 | PDF file is huge (>20 MB) | Rendered at 2x device scale | Re-render at 1x - 1920x1080 is already projection-native |
 | Slide looks empty / sparse | Forced `content` layout on a slide that has only one statement | Switch to `statement` layout - one big idea + full-bleed hero reads better than 1 bullet on an oversized content layout |
-| Hero overlaps important text | Full-bleed hero with text in the center | Use the directional gradient (per design_system.md "Text-over-image gradient principle") and ensure title sits in the darker band |
+| Hero overlaps important text | Full-bleed hero with text in the center | Use the directional gradient scrim (`brand_defaults.md` §4) and ensure the title sits in the darker band |
 | Slide feels cramped / needs more than 4 bullets | Briefing-density content forced into a `content` slide | Declare it `dense` - `/one-pager` composes it at read-up-close density with a mechanical fit guarantee; don't shrink the projection type tier |
 
 ## Composes
@@ -476,7 +470,7 @@ Return:
 - `/one-pager` - the density inverse of this skill (single dense page → PDF). Composed here for `dense` slides; use it **directly** when the whole deliverable is one page, not a deck
 - **A social-carousel skill** (if installed) - the social / 4:5 sibling, same engine
 - **A diagram skill** (if installed) - if a single slide needs a structured diagram (architecture, flow, comparison), build the diagram with a diagram skill and embed the resulting PNG as the slide's hero
-- `/workshop-covers` - for the announcement asset that precedes a presentation (event cover, social tease)
+- **An event-cover skill** (if installed) - for the announcement asset that precedes a presentation (event cover, social tease)
 
 ## See also
 

@@ -9,13 +9,14 @@ user-invocable: true
 argument-hint: "[run | review | status] [--since YYYY-MM-DD]"
 category: project-management
 requires:
-  binaries: [git, gh]
+  binaries: [git]
 metadata:
-  version: "1.0"
+  version: "1.1"
   created: 2026-10-18
-  author: trinity-pm
+  updated: 2026-12-15
   changelog:
-    - "1.0: Initial version — generalized from trinity-pm's /product-proposals (operator ask 2026-10-18: 'agents can have a special procedure for researching the market and proposing ideas for their own improvement to superior agents or managing humans… this should be the standard procedure'). Config in IMPROVEMENT_PROPOSALS.md §0 (sources, inbox, approver role, budget); proposals are asks to a role, decisions land in the inbox entry and the seat decision record; the agent never applies a change itself"
+    - "1.1: Fixes — cfg() returned each §0 value with its trailing comment (every key of the template has one), now strips it and keeps a quoted value whole; SINCE is set by the resolver (--since, else the anchor, else 14 days ago) as Step 1 already said; a non-dated '## ' heading in a delta feed ends a dated section; the §0 template is fenced with ~~~ so its yaml block no longer cuts it short; examples use placeholders; requires.binaries drops gh, which no step calls (a contract field)"
+    - "1.0: Initial version — the standard procedure by which an agent researches its market and its own record and proposes improvements to a managing human or superior agent. Config in IMPROVEMENT_PROPOSALS.md §0 (sources, inbox, approver role, budget); proposals are asks to a role, decisions land in the inbox entry and the seat decision record; the agent never applies a change itself"
 ---
 
 # Propose Improvements
@@ -37,23 +38,23 @@ Hard rules: a competitor doing something is **never by itself a reason to build 
 
 The skill reads `IMPROVEMENT_PROPOSALS.md` at the repo root. **Missing → stop** and print the template below with "create IMPROVEMENT_PROPOSALS.md §0 first". Headless-safe: never ask mid-run.
 
-```markdown
+~~~markdown
 # Improvement proposals
 
 ## §0 Configuration
 ```yaml
 sources:                                   # research the agent consumes (never produces here)
-  - name: competitor-intel                 # a git repo another agent publishes
+  - name: market-watch                     # a git repo another agent publishes
     kind: git                              # git | path
     repo: https://github.com/<org>/<repo>
-    clone_dir: competitor-intel            # side clone at the repo root; add it to .gitignore
+    clone_dir: market-watch                # side clone at the repo root; add it to .gitignore
     delta: outputs/changelog.md            # dated "## YYYY-MM-DD" sections — the delta feed
-    also: [outputs/repo-signals/, outputs/discovery/]   # dated files read when newer than the anchor
-  - name: dev-watch
+    also: [outputs/signals/]               # dated files read when newer than the anchor
+  - name: industry-notes
     kind: path
-    path: reports/dev-watch/               # dated files in this repo
+    path: reports/industry-notes/          # dated files in this repo
 own_record: true                           # read own executions since the anchor (Trinity only)
-what_we_do: [PLATFORM_STATE.md, CLAUDE.md] # the ONLY sources for "do we already do this"
+what_we_do: [README.md, CLAUDE.md]         # the ONLY sources for "do we already do this"
 plan: [ROADMAP.md]                         # where "is it already planned" is answered
 inbox: IMPROVEMENT_PROPOSALS.md#Proposals  # file[#section] proposals are appended to
 id_prefix: IP                              # IP-1, IP-2 … (stable ids)
@@ -61,20 +62,26 @@ approver: approver                         # primary | approver | operator | rol
 budget_per_run: 3                          # max BUILD + SELF proposals per run
 digest_dir: reports/improvement-proposals  # dated digest + anchor.json live here
 report_type: <agent>.improvement_proposals # Trinity report type; omit to skip reporting
-product_owner: trinity-pm                  # agent whose intake takes accepted BUILD proposals (omit if this agent owns the backlog)
+product_owner: <backlog-owner-agent>       # agent whose intake takes accepted BUILD proposals (omit if this agent owns the backlog)
 ```
 
 ## Proposals
 <!-- appended by /propose-improvements, newest last -->
-```
+~~~
 
-Resolver (deterministic; `awk` fields are written `$(2)` because the skill runner rewrites bare dollar-digits):
+Resolver (deterministic; `awk` fields are written `$(2)` because the skill runner rewrites bare dollar-digits). A value is read as YAML reads it: a quoted value is taken whole to its closing quote; otherwise a comment (whitespace, then `#`) is cut off, so `inbox`'s `file#section` is kept. `SINCE` is `--since` when given, else the anchor's `last_run`, else 14 days ago:
 
 ```bash
 ROOT="$(git rev-parse --show-toplevel)"; CFG="$ROOT/IMPROVEMENT_PROPOSALS.md"
 [ -f "$CFG" ] || { echo "create IMPROVEMENT_PROPOSALS.md §0 first (template in the skill)"; exit 2; }
-cfg() { awk -v k="${1}" '/^```yaml/{y=1;next} /^```/{y=0} y && $(1)==k":"{sub(/^[^:]*: */,""); print; exit}' "$CFG"; }
+cfg() { awk -v k="${1}" '/^```yaml/{y=1;next} /^```/{y=0}
+  y && $(1)==k":" { v=$(0); sub(/^[^:]*:[ \t]*/,"",v)
+    q=substr(v,1,1); if (q=="\"" || q=="\047") { r=substr(v,2); print substr(r,1,index(r,q)-1); exit }
+    sub(/[ \t]+#.*$/,"",v); sub(/[ \t]+$/,"",v); print v; exit }' "$CFG"; }
 APPROVER="$(cfg approver)"; BUDGET="$(cfg budget_per_run)"; DIGEST="$(cfg digest_dir)"; PREFIX="$(cfg id_prefix)"
+SINCE="${SINCE_ARG:-}"   # the --since value, when given
+[ -n "$SINCE" ] || SINCE="$(sed -n 's/.*"last_run"[[:space:]]*:[[:space:]]*"\([0-9-]\{10\}\).*/\1/p' "$ROOT/$DIGEST/anchor.json" 2>/dev/null | head -1)"
+[ -n "$SINCE" ] || SINCE="$(date -u -d '14 days ago' +%F 2>/dev/null || date -u -v-14d +%F)"
 ```
 
 ## Modes
@@ -95,7 +102,7 @@ APPROVER="$(cfg approver)"; BUDGET="$(cfg budget_per_run)"; DIGEST="$(cfg digest
 For each `kind: git` source: clone if missing, `fetch` + `reset --hard origin/<default>`; record the sha. Take every dated section of `delta` newer than the anchor, and every file under `also:` newer than the anchor. For `kind: path`: dated files newer than the anchor. With `own_record: true` and Trinity present: `list_recent_executions` for this agent — failures, retries, repeated asks, runs that hit a stop rule — these are **SELF** signals.
 
 ```bash
-awk -v since="$SINCE" '/^## [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/{d=substr($(2),1,10); keep=(d>since)} keep' "$ROOT/$CLONE/$DELTA"
+awk -v since="$SINCE" '/^## /{keep=0} /^## [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/{d=substr($(2),1,10); keep=(d>since)} keep' "$ROOT/$CLONE/$DELTA"
 ```
 
 Working list: `source · subject · what changed · evidence (url/date) · axis or area · confidence`. Never fabricate a delta: if a source has not moved since the anchor, say so.
@@ -149,7 +156,7 @@ Counts by class · digest path · "Rulings: `/propose-improvements review`". If 
 
 1. For each `pending` entry: if its ask is answered (`get_my_ask`), take the answer; else ask the operator **one plain-text question** (accept / counter / reject why / defer).
 2. Write the ruling into the entry's **Status** with date and, for a rejection, the approver's words. `record_decision` when available (the seat decision record: approved / deferred / killed).
-3. Hand-offs, never actions: **Accept + BUILD** → one line to `product_owner`'s intake (its own capture playbook, e.g. `/feature-intake capture <PREFIX>-<n>`), or this agent's backlog skill; **Accept + SELF** → open the change as a PR / `/adjust-playbook` draft for the owner to apply, never a live edit of a running schedule or instruction from inside this run; **Counter** → append to `$DIGEST/counter-positions.md`; **Reject** → the why stays in the entry; **Defer** → back to `pending`.
+3. Hand-offs, never actions: **Accept + BUILD** → one line to `product_owner`'s intake (its own intake playbook, with `<PREFIX>-<n>`), or this agent's backlog skill; **Accept + SELF** → open the change as a PR / `/adjust-playbook` draft for the owner to apply, never a live edit of a running schedule or instruction from inside this run; **Counter** → append to `$DIGEST/counter-positions.md`; **Reject** → the why stays in the entry; **Defer** → back to `pending`.
 4. End with the tally and the next run date.
 
 ## Guardrails

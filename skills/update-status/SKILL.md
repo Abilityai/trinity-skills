@@ -12,9 +12,10 @@ allowed-tools:
 requires:
   binaries: [git]
 metadata:
-  version: "1.0.1"
+  version: "1.1.1"
   changelog:
-    - "1.0.1: init describes the CLAUDE.md import line in words instead of quoting it bare — OpenCode reads a file named with an at sign in a command's text into the turn with no guardrail check, so Trinity refuses /update-status on OpenCode once STATUS.md exists (trinity-enterprise#1492)"
+    - "1.1.1: init describes the CLAUDE.md import line in words instead of quoting it bare — OpenCode reads a file named with an at sign in a command's text into the turn with no guardrail check, so Trinity refuses /update-status on OpenCode once STATUS.md exists (trinity-enterprise#1492)"
+    - "1.1: Re-read 2026-12-13 against the design rules and what changed since 2026-10-08: no platform is named; the What-doesn't-belong table says where a lesson that outlives this piece of work goes (the agent's own memory, where its runtime keeps one), since the caps drop a settled item after 7 days. Guidance only: no new mode, argument, file or write"
     - "1.0: Authored in trinity-skills (2026-10-08) — STATUS.md as the agent's carried-forward judgment; run history deliberately left to the platform"
 ---
 
@@ -30,9 +31,10 @@ It does **not** carry:
 
 | Not here | Why | Where it lives instead |
 |---|---|---|
-| Run history: when it ran, outcomes, failures | The platform records every run, and on Trinity the agent can read its runs back; a copy here only goes stale | The platform's execution record |
+| Run history: when it ran, outcomes, failures | The platform records every run, and where the platform lets the agent read its runs back, it can; a copy here only goes stale | The platform's execution record |
 | Logs, transcripts, tool output | Noise. It crowds out the judgment | Nowhere, or a dated file under the agent's own working folders |
 | Anything already recorded elsewhere (an issue, a commit, a report) | Two copies drift | Link to it: one line and the reference |
+| A lesson about the work that holds beyond this piece of it (test: would a session on other work act differently because of it?). A person's preferences (how they like to be spoken to, their terms) are not lessons: they belong with facts about people | STATUS.md is a snapshot: its caps drop a settled item after 7 days, and the lesson would go with it | The agent's own memory, where its runtime keeps one; never the instructions file. Where there is none, it stays in STATUS.md under the caps, as in 1.0 |
 | Facts about specific people | Status is read on every session, including ones other people start | The platform's per-user memory, where it exists |
 | Secrets, tokens, credentials | Never | Credentials |
 

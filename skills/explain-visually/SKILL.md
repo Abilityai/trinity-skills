@@ -12,10 +12,11 @@ allowed-tools: Bash, Read, Write, Edit, Glob, AskUserQuestion, Skill
 user-invocable: true
 effort: high
 metadata:
-  version: "1.1.1"
+  version: "1.1.2"
   created: 2026-06-22
   author: Ability.ai
   changelog:
+    - "1.1.2: Fix — a headless run no longer stops at a question: --autonomous is passed on to /one-pager, an illustration facet gets a structural modality at decomposition (or is left out) because the image skill it composes has an approval gate, and a custom style or a bare topic ends the run with a report instead of a question; the headless report opens with what was left out and says no person checked the visuals against the source. The render script is named by the skill folder so output lands where --output-dir says; a stale Drive checklist line and a missing design_system.md reference corrected (library re-read, 2026-12-13)"
     - "1.1.1: Fix — the runtime replaces every dollar-digit placeholder in a skill body with the words the skill was invoked with, so dollar-digit text here was rewritten on runs with arguments. Shell positionals are now ${0}/${1}, intended placeholders $ARGUMENTS[0], and prices are written in USD (library validator rule arg-substitution, 2026-10-10)"
     - "1.1: Promoted to the public trinity-skills library — brand-dark preset now cites the vendored brand_defaults.md (swappable DEFAULT palette; the workspace's own design doc wins) instead of a private design-system path, render_html_to_png.py vendored into scripts/, --autonomous headless mode added so the skill is callable as one line, declared requires:/argument-hint + cold-start behavior"
     - "1.0 - initial: decompose topic -> pick modality per facet -> [GATE plan+style] -> render themed Mermaid + /create-explanatory-image -> [GATE visuals] -> compose /one-pager into a single page+PDF. Self-contained (no research). 4 styles + custom; brand-dark default."
@@ -71,8 +72,9 @@ The deliverable is a **single bundled page (+ PDF)** assembled by `/one-pager`, 
 
 ## Prerequisites & cold start
 
-Script paths in this file are relative to **this skill's directory** — run them from there,
-or prefix with the directory the skill was injected into.
+`<skill folder>` below is the folder this skill was loaded from, the one where this SKILL.md
+sits; its scripts sit beside it. Run them by that path from the working folder, so output
+lands where `--output-dir` says (relative to the working folder), never inside the skill folder.
 
 | Requirement | Needed for | Missing → |
 |---|---|---|
@@ -90,6 +92,12 @@ so `--autonomous` must be passed and both gates are skipped. In that mode:
   behind it is a **failed run** — report it and produce nothing. It is never a licence to
   research or to fill the topic from general knowledge.
 - `[NEEDS:]` gaps are dropped from the visual and listed in the final report, never guessed.
+- `/create-explanatory-image` stops for a person (it has an approval step and no headless
+  mode), so it is not called: each illustration facet is drawn as a structural diagram where
+  one fits, chosen at Step 2 with its template, else left out.
+- `/one-pager` is called with `--autonomous` too, so its own two gates are skipped.
+- The report opens with what was left out (dropped `[NEEDS:]` gaps, illustration facets redrawn
+  or left out) and one line: no person checked the plan or the visuals against the source.
 - The style preset must be passed explicitly or the default applies; nothing else changes.
 
 ## Inputs
@@ -135,8 +143,8 @@ ultrathink - the load-bearing reasoning here is **decomposition + modality match
 
 - Resolve `--style` (default `brand-dark`), `--format`, `--max-visuals`, `--no-illustrations`. Derive a `{slug}`; set `--output-dir` to `{output-dir}/`.
 - Identify the source: by default it is **what was discussed before** (the current conversation + material already in context). If a paste/topic/file is given, use that instead.
-- If `--style custom`, ask the user for a one-paragraph style brief (background, line/text color, accent, font feel, mood) before proceeding.
-- If there is no real substance to explain, **halt** and ask for the material. Do not research.
+- If `--style custom`, ask the user for a one-paragraph style brief (background, line/text color, accent, font feel, mood) before proceeding. With `--autonomous` nobody can answer: report `--style custom` as needing a person, produce nothing, and ask nothing.
+- If there is no real substance to explain, **halt** and ask for the material. Do not research. With `--autonomous`, report the run as failed for want of material, produce nothing, and ask nothing.
 
 ### Step 2: Decompose the topic into visual facets
 
@@ -151,7 +159,7 @@ Identify the **3-6 facets** (capped by `--max-visuals`) that most need to be *se
 - quantities / proportions / trend -> **chart** (Mermaid `pie` / `xychart`)
 - X vs Y trade-offs -> **comparison** (Mermaid `quadrant` or an HTML table)
 - how it all hangs together / taxonomy -> **mind map** (Mermaid)
-- a metaphor no structural diagram captures -> **conceptual illustration** (`/create-explanatory-image`)
+- a metaphor no structural diagram captures -> **conceptual illustration** (`/create-explanatory-image`). With `--autonomous`, never pick this modality: give the facet the structural modality that fits it best (with its template from `modality_guide.md`), or leave it out and note it for the report
 
 Assign each facet a **priority** (must-keep / trimmable / nice-to-have). Order the facets into the reading sequence that best teaches the topic (usually: orient -> mechanism -> detail -> synthesis).
 
@@ -200,13 +208,13 @@ For each **Mermaid facet** (in order):
 1. Author a themed HTML file from the **render wrapper** in `style_library.md`, injecting the style's Mermaid `themeVariables` + page CSS + the diagram definition. Save to `{output-dir}/visuals/NN_{slug}.html`.
 2. Render at device-scale 2, using the per-modality canvas defaults from `modality_guide.md`:
    ```bash
-   python3 scripts/render_html_to_png.py {output-dir}/visuals/NN_{slug}.html {output-dir}/visuals/NN_{slug}.png \
+   python3 "<skill folder>/scripts/render_html_to_png.py" {output-dir}/visuals/NN_{slug}.html {output-dir}/visuals/NN_{slug}.png \
      --width {W} --height {H} --device-scale 2
    ```
 
-For each **illustration facet** (skip if `--no-illustrations`):
+For each **illustration facet** - only in a gated run, and never with `--no-illustrations` or `--autonomous` (a headless run has no illustration facets: Step 2 gave them a structural modality or left them out):
 ```
-Invoke `/create-explanatory-image` with the facet's concept brief + the style's image-prompt fragment, --output-dir {output-dir}/visuals/, matching aspect.
+If this run is gated and not --no-illustrations: invoke `/create-explanatory-image` with the facet's concept brief + the style's image-prompt fragment, --output-dir {output-dir}/visuals/, matching aspect.
 ```
 
 Verify each PNG is non-blank and nothing is clipped (see Error Recovery for the blank-Mermaid fix).
@@ -235,13 +243,14 @@ Invoke `/one-pager` with that structured source, plus:
   --theme {dark for brand-dark|blueprint, light for clean-light|whiteboard}
   --format {--format}
   --output-dir {output-dir}
+  --autonomous   (only when this run is --autonomous)
 ```
 
-`/one-pager` owns the single-page fit-guard + PDF assembly and runs its own content/visual confirmation on the final page - tell the user that final page approval happens inside `/one-pager`. Note: the bundled-page **chrome** follows `/one-pager`'s brand; the **visuals** carry the chosen `--style`. `brand-dark` is the most coherent pairing (which is why it's the default); for other styles the diagrams keep their look while the page frame stays branded.
+`/one-pager` owns the single-page fit-guard + PDF assembly and, in a gated run, runs its own content/visual confirmation on the final page - tell the user that final page approval happens inside `/one-pager` (with `--autonomous` it skips both). Note: the bundled-page **chrome** follows `/one-pager`'s brand; the **visuals** carry the chosen `--style`. `brand-dark` is the most coherent pairing (which is why it's the default); for other styles the diagrams keep their look while the page frame stays branded.
 
 ### Step 8: Report the deliverable
 
-Report:
+Report (with `--autonomous`, first: what was left out - dropped `[NEEDS:]` gaps, illustration facets redrawn or left out - and the line "No person checked the plan or the visuals against the source"):
 - The **single-page PDF path** (the deliverable) + its page size, from `/one-pager`
 - The `visuals/` folder (each diagram PNG, reusable on its own)
 - The output directory
@@ -274,7 +283,7 @@ Report:
 - [ ] No visual is blank or clipped (node budget held)
 - [ ] **Gate 2 (visuals)** returned Approve
 - [ ] `/one-pager` composed with the visuals as inline-media + matching `--theme`; single-page PDF produced
-- [ ] Output dir retained; Drive upload done if requested
+- [ ] Output dir retained
 - [ ] Final report delivered: PDF path + page size, visuals folder, style, per-visual modality
 
 ## Error Recovery
@@ -305,7 +314,7 @@ Return:
 |---------|-----------|-----|
 | Diagrams all look the same flavor | Defaulted every facet to flowchart | Re-read `modality_guide.md`; match the modality to what each facet actually *shows* (timeline for evolution, sequence for handoffs, etc.) |
 | Visual reads as a "wall of nodes" | Over the node budget | Split into two diagrams or simplify; <= ~10-12 nodes each |
-| Style looks off-brand for `brand-dark` | Didn't read `design_system.md` | brand-dark cites the locked palette/fonts - read it and use the exact values |
+| Style looks off-brand for `brand-dark` | Didn't read `brand_defaults.md` | brand-dark cites the locked palette/fonts - read it and use the exact values |
 | Page chrome clashes with a non-brand style | `/one-pager` chrome is brand-locked | Expected; the visuals carry the style. Use `brand-dark` for full coherence, or accept frame/visual divergence |
 | It tried to look something up | Ignored the self-contained rule | Stop. Explain only the discussed/provided material; mark gaps `[NEEDS]` |
 

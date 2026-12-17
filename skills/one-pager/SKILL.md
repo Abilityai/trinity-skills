@@ -12,11 +12,12 @@ requires:
   binaries: [python3]
   packages: [playwright]
 metadata:
-  version: "1.2.1"
+  version: "1.2.2"
   created: 2026-06-05
   author: Ability.ai
   locked_design: true
   changelog:
+    - "1.2.2: Text only, contract unchanged — the worked example and the sample blocks show one fictional business (Example Co) in place of the library owner's own company, host, product, channel and roadmap, and block_templates.md names no internal agent; the comparison row names no design product; the two Drive upload rows left over from 1.2 are gone; the checklist and the report say that under --autonomous a [NEEDS] gap is dropped and listed, not filled (re-read 2026-12-14)"
     - "1.2.1: Fix — the runtime replaces every dollar-digit placeholder in a skill body with the words the skill was invoked with, so dollar-digit text here was rewritten on runs with arguments. Shell positionals are now ${0}/${1}, intended placeholders $ARGUMENTS[0], and prices are written in USD (library validator rule arg-substitution, 2026-10-10)"
     - "1.2: Promoted to the public trinity-skills library — external dependencies vendored (brand_defaults.md replaces the private design-system doc as a swappable DEFAULT; image_concepts.md replaces the cross-skill object library; render_html_to_png.py copied into scripts/), --autonomous headless mode added so the skill is callable as one line, Drive delivery removed, imagery now invoked via /nano-banana-image-generator by name instead of reaching into its scripts, personal contact details removed from the worked example"
     - "1.0 - initial: distill -> content gate -> image -> render -> fit-guard -> visual gate -> 1-page PDF; 16:9 default, dual theme, thin accent + optional inline imagery"
@@ -52,7 +53,7 @@ Works for **any topic** - company overview, product sheet, project brief, invest
 
 | Approach | Trade-off |
 |----------|-----------|
-| Manual one-pager in Canva / Figma / InDesign | Max flexibility, but slow, brand-drift risk, no auto-distillation, no mechanical one-page guarantee |
+| Manual one-pager in a design tool | Max flexibility, but slow, brand-drift risk, no auto-distillation, no mechanical one-page guarantee |
 | `/presentation` (multi-slide deck) | Spacious, one-idea-per-slide, many pages - the opposite density profile |
 | `/one-pager` (this skill) | Single page, dense, brand-locked, distills a brief, **mechanically guaranteed to fit on one page**. ~USD 0.07 for the accent image (or free with `--no-image`) + ~1-2 min |
 
@@ -170,27 +171,27 @@ ONE-PAGER · {slug}  ·  format 16:9  ·  theme dark  ·  preset: company
 
 HEADER
   Eyebrow:     Company One-Pager · 2026
-  Title:       Ability|.ai|
-  Value-prop:  Deploy an entire autonomous department in the cloud - not just an agent on your laptop.
-  Wordmark:    trinity.ability.ai
+  Title:       Example|Co|
+  Value-prop:  Fresh lunches for small offices - ordered in one message, billed once a month.
+  Wordmark:    example.com
 
 HERO-STAT
-  72K · YouTube subscribers · +18K in 90 days
+  12K · lunches delivered · +3K in 90 days
 
 KPI STRIP
-  3.2× ARR growth (YoY) · 94% net retention · 40+ enterprise pilots
+  3.2× ARR growth (YoY) · 94% repeat orders · 40+ office clients
 
 TWO-COL PROSE — "The problem / the solution"
   ... (70 words) ...
 
 FACT-RAIL — "At a glance"
-  Founded 2024 · HQ Remote · Stage [NEEDS: funding stage] · License Open source
+  Founded 2024 · HQ Remote · Stage [NEEDS: funding stage] · Team 14
 
 ICON-GRID — "Capabilities"
-  → Persistent memory · Multi-agent orchestration · Full governance
+  → One-message ordering · Monthly billing · Dietary labels
 
 TIMELINE — "Roadmap"
-  Q1 Open source · Q2 Agent Hub · Q3 Enterprise (SOC2 + SSO)
+  Q1 Second city · Q2 Web app · Q3 Catering (up to 200)
 
 FOOTER + CTA
   {Author} · {org} · {year}   →   {call to action}
@@ -288,7 +289,7 @@ Report:
 - The output directory
 - Format, theme, preset, accent concept used
 - Anything the fit-guard tightened to keep it on one page
-- Any `[NEEDS]` gaps that were filled at the gate
+- Any `[NEEDS]` gaps: filled at the gate, or under `--autonomous` dropped from the page and listed here
 
 ### Step 13: Iterate
 
@@ -310,7 +311,7 @@ Report:
 Verify before declaring the one-pager done (the transactional close):
 
 - [ ] Source classified; if it was a bare topic, raw material was gathered - no fabricated facts
-- [ ] Content distilled within the density budget; every `[NEEDS: …]` gap filled at Gate 1
+- [ ] Content distilled within the density budget; every `[NEEDS: …]` gap filled at Gate 1, or under `--autonomous` dropped from the page and listed in the report
 - [ ] **Gate 1 (content)** returned Approve; `source.md` written to the output dir
 - [ ] Imagery generated and verified textless - or `--no-image` honored
 - [ ] HTML authored with the correct format dims, `data-theme`, and dense type tier
@@ -318,7 +319,7 @@ Verify before declaring the one-pager done (the transactional close):
 - [ ] **Fit-guard passed** (`check_fit.py` → `fits: true`, exit 0) - the page is mechanically confirmed to be ONE page
 - [ ] **Gate 2 (visual)** returned Approve
 - [ ] PDF assembled at the correct DPI (16:9 → 192, a4/letter → 300)
-- [ ] Output dir retained (HTML, PNG, image sources, source.md, PDF); Drive upload done if requested
+- [ ] Output dir retained (HTML, PNG, image sources, source.md, PDF)
 - [ ] Final report delivered: PDF path + page size, PNG path, format/theme/preset, fit-guard notes
 
 ## Error Recovery
@@ -330,7 +331,6 @@ Verify before declaring the one-pager done (the transactional close):
 | Playwright / Chromium render fails | Confirm Playwright + Chromium are installed, then retry the render. If it persists, report the exact error - do NOT assemble a PDF from a stale or partial PNG. |
 | Fit-guard won't converge after the full tightening ladder | The content genuinely exceeds one page. Drop the lowest-priority block(s) and return to Gate 1 to re-confirm the trimmed content. NEVER ship a clipped or overlapping page - the single-page guarantee is non-negotiable. |
 | Pillow missing at the PDF step | `pip install pillow`, then retry `build_pdf.py` - the PNG already exists, so no re-render is needed. |
-| Drive upload fails | The local PDF/PNG are the deliverable and are safe. Report the upload error and retry the upload step alone - do not regenerate the one-pager. |
 
 ## Output
 
