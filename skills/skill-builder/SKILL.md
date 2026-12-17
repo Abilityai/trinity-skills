@@ -3,8 +3,9 @@ name: skill-builder
 description: Expert guide for creating Claude Code skills. Use when user wants to create a new skill, build a skill, design a slash command, or needs help with SKILL.md files, frontmatter, or skill structure. Also use when reviewing or improving existing skills.
 category: workspace
 metadata:
-  version: "1.1"
+  version: "1.1.1"
   changelog:
+    - "1.1.1: Dynamic-context examples are written with a space after the exclamation mark (! `cmd`), and the guide says why. OpenCode ran them (gh pr diff, gh pr diff --name-only) as shell commands every time this guide loaded, because it runs the syntax anywhere in a skill's text (library validator rule shell-line)"
     - "1.1: Brought to the runtime's skills page as read 2026-12-12: the copied field and substitution tables give way to a dated pointer, the two fields every skill needs and a hazard list (a bare dollar-digit rewrites shell positionals; teach the indexed or named argument form); a new step compares the skill with no skill in fresh sessions and records what it did and did not show; real requests first, a headless default that says it derived its use cases; trigger phrases in the person's own words; a note for skills bound for a shared library; product names in the examples made generic; the remaining field sections dated, the page wins"
     - "1.0: Promoted to trinity-skills library (2026-08-04)"
 ---
@@ -109,7 +110,9 @@ Take the list of substitutions from the runtime's page. Three hazards hold whate
 
 As read on the runtime's skills page on 2026-12-12; the page wins.
 
-The `!`command`` syntax runs shell commands before sending to Claude:
+An exclamation mark written directly against a backticked command (shown below as ! `command`) runs that shell command before the skill is sent to Claude, and the command's output takes its place.
+
+**The space after the exclamation mark in these examples is deliberate.** This guide is itself a skill, and some runtimes (OpenCode among them) run the syntax wherever it appears in a skill's text, examples and code blocks included, before the model reads it. With the space, loading this guide runs nothing. In a skill you write for Claude Code, leave the space out: the exclamation mark goes straight against the opening backtick. Leave the syntax out of a skill that must also run on OpenCode under Trinity, which refuses an OpenCode turn whose skill carries it.
 
 ```yaml
 ---
@@ -120,8 +123,8 @@ agent: Explore
 ---
 
 ## Pull request context
-- Diff: !`git diff main...HEAD`
-- Changed files: !`git diff --name-only main...HEAD`
+- Diff: ! `git diff main...HEAD`
+- Changed files: ! `git diff --name-only main...HEAD`
 
 ## Your task
 Summarize this pull request...
