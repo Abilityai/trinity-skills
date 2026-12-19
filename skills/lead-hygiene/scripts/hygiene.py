@@ -161,7 +161,9 @@ def weekly(rows, cols, settings, today):
             for n, evs in per_name.items():
                 if has_event and len(evs) > 1:
                     ids = sorted(rid[id(r)] for r in g if norm(get(r, cols, "name")) == n)
-                    out["set_aside"].append({"ids": ids, "why": "one person, several events: one lead per event"})
+                    same_ev = any(len(v) > 1 for (n2, _), v in sub.items() if n2 == n)
+                    out["set_aside"].append({"ids": ids, "why": "one person, several events: one lead per event"
+                                             + (" (rows for the same event among them are in the duplicate list)" if same_ev else "")})
     if "company" in cols and "name" in cols:
         by_cn = {}
         for r in rows:
@@ -173,9 +175,15 @@ def weekly(rows, cols, settings, today):
             if len({norm_email(get(r, cols, "email")) for r in g}) > 1:
                 groups.append({"ids": [rid[id(r)] for r in g],
                                "why": {"same company and name, other address: check same person or namesake"}})
+    top_t = set(settings["top_tier"])
     for m in merge_groups(groups):
-        out["duplicate_groups"].append({"ids": sorted(m["ids"], key=_k), "why": sorted(m["why"])})
-    out["duplicate_groups"].sort(key=lambda g: _k(g["ids"][0]))
+        ids = sorted(m["ids"], key=_k)
+        tiers = [get(idx[i], cols, "tier") for i in ids if i in idx]
+        dates = [d for d in (date(get(idx[i], cols, "created")) for i in ids if i in idx) if isinstance(d, dt.date)]
+        out["duplicate_groups"].append({"ids": ids, "why": sorted(m["why"]),
+                                        "top_tier": any(t in top_t for t in tiers),
+                                        "oldest": min(dates).isoformat() if dates else None})
+    out["duplicate_groups"].sort(key=lambda g: (not g["top_tier"], g["oldest"] or "9999", _k(g["ids"][0])))
     if missing:
         out["not_run"].append("duplicates partly: no column for " + ", ".join(missing))
 
@@ -249,9 +257,32 @@ def fields_from_export(rows, headers, settings):
     return {h: round(100.0 * sum(filled(r.get(h), ph) for r in rows) / n, 1) for h in headers if h}
 
 
-def fields(this, last, settings):
-    out = {"dead": [], "broken_intake": [], "fill": []}
+def fields_split(rows, headers, settings, today, days=91):
+    """Fill rate for records created in the last `days` against older ones, where the export has a created date."""
+    cols = map_columns(headers, settings)
+    if "created" not in cols:
+        return None
+    recent, older = [], []
+    for r in rows:
+        c = date(r.get(cols["created"]))
+        if isinstance(c, dt.date):
+            (recent if (today - c).days <= days else older).append(r)
+    if not recent or not older:
+        return None
+    return {"recent_n": len(recent), "older_n": len(older),
+            "recent": fields_from_export(recent, headers, settings),
+            "older": fields_from_export(older, headers, settings)}
+
+
+def fields(this, last, settings, split=None):
+    out = {"dead": [], "broken_intake": [], "fill": [], "split": split}
     imp = set(map(norm, settings["important_fields"]))
+    if split:
+        for f in this:
+            r_, o_ = split["recent"].get(f), split["older"].get(f)
+            if norm(f) in imp and r_ is not None and o_ is not None and o_ - r_ >= settings["drop_points"]:
+                out.setdefault("broken_intake_recent", []).append({"field": f, "recent": r_, "older": o_,
+                                                                    "change": round(r_ - o_, 1)})
     for f, pct in this.items():
         prev = last.get(f) if last else None
         d = None if prev is None else round(pct - prev, 1)
@@ -441,16 +472,23 @@ def md_fields(fo, settings, today):
     else:
         L.append("**Act on this quarter:** no broken intake found" + ("" if fo["compared"] else
                  " (no last quarter to compare: this audit is the baseline)") + ".")
+    if fo.get("broken_intake_recent"):
+        sp = fo["split"]
+        L.append(f"Records created in the last 91 days ({sp['recent_n']}) against older ones ({sp['older_n']}): "
+                 + ", ".join(f"{x['field']} {x['older']}% → {x['recent']}%" for x in fo["broken_intake_recent"])
+                 + " — new records arrive emptier: an intake is likely broken now.")
     if fo["dead"]:
         L.append("Dead fields (under %s%% filled): " % settings["dead_below_pct"] + ", ".join(
             f"{x['field']} ({x['this']}%)" for x in fo["dead"]) + ". A person decides whether to remove them.")
     if not settings["important_fields"]:
         L.append("No important fields named: a drop is reported, never called a broken intake.")
     L.append("")
-    L.append("| field | last | this | change |")
-    L.append("|---|---|---|---|")
+    sp = fo.get("split")
+    L.append("| field | last | this | change |" + (" created last 91 days | older |" if sp else ""))
+    L.append("|---|---|---|---|" + ("---|---|" if sp else ""))
     for x in fo["fill"]:
-        L.append(f"| {x['field']} | {'' if x['last'] is None else x['last']} | {x['this']} | {'' if x['change'] is None else x['change']} |")
+        L.append(f"| {x['field']} | {'' if x['last'] is None else x['last']} | {x['this']} | {'' if x['change'] is None else x['change']} |"
+                 + (f" {sp['recent'].get(x['field'], '')} | {sp['older'].get(x['field'], '')} |" if sp else ""))
     L.append("")
     L.append("Placeholder values (" + ", ".join(settings["placeholders"][:6]) + ", …) count as empty.")
     return "\n".join(L)
@@ -475,7 +513,7 @@ def selftest():
     s["test_duplicate"] = {"ids": [3, 4]}
     cols = map_columns(list(r[0].keys()), s)
     o = weekly(r, cols, s, dt.date(2026, 12, 14))
-    assert [g["ids"] for g in o["duplicate_groups"]] == [["3", "4"], ["5", "6"]], o["duplicate_groups"]
+    assert [g["ids"] for g in o["duplicate_groups"]] == [["5", "6"], ["3", "4"]], o["duplicate_groups"]
     sa = {s_["why"]: s_["ids"] for s_ in o["set_aside"]}
     assert sa["one person, several events: one lead per event"] == ["1", "2"], sa
     assert sa["shared address, different people (role mailbox)"] == ["7", "8"], sa
@@ -491,6 +529,13 @@ def selftest():
     assert [x["field"] for x in fo["dead"]] == ["fax"] and [x["field"] for x in fo["broken_intake"]] == ["source"], fo
     ph = fields_from_export([{"a": "n/a"}, {"a": "x1"}, {"a": " "}, {"a": "Unknown"}], ["a"], DEFAULTS)
     assert ph == {"a": 25.0}, ph
+    hdr = ["id", "created", "source"]
+    rr = [{"id": "1", "created": "2026-12-01", "source": ""}, {"id": "2", "created": "2026-12-05", "source": "n/a"},
+          {"id": "3", "created": "2026-03-01", "source": "form"}, {"id": "4", "created": "2026-02-01", "source": "ad"}]
+    sp = fields_split(rr, hdr, DEFAULTS, dt.date(2026, 12, 14))
+    assert sp["recent"]["source"] == 0.0 and sp["older"]["source"] == 100.0, sp
+    fo2 = fields(fields_from_export(rr, hdr, DEFAULTS), None, dict(DEFAULTS, important_fields=["source"]), sp)
+    assert [x["field"] for x in fo2["broken_intake_recent"]] == ["source"], fo2
     print("SELFTEST-OK")
 
 
@@ -559,10 +604,11 @@ def main():
                 last = fields_from_export(lr, lh, s)
         else:
             sys.exit("fields needs --export <csv> (and optionally --last-export) or --fill-table <csv>")
+        split = fields_split(rows, headers, s, today) if a.export and not a.fill_table else None
         if not last:
             prev = [e for e in log if e.get("kind") == "fields"]
             last = prev[-1]["fill"] if prev else None
-        fo = fields(this, last, s)
+        fo = fields(this, last, s, split)
         append_log(a.log, {"kind": "fields", "date": today.isoformat(), "fill": this,
                            "dead": [x["field"] for x in fo["dead"]], "broken_intake": [x["field"] for x in fo["broken_intake"]]})
         print(md_fields(fo, s, today) if a.md else json.dumps(fo, indent=1))

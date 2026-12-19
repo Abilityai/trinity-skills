@@ -13,7 +13,7 @@ metadata:
   version: "1.0"
   created: 2026-12-19
   changelog:
-    - "1.0: First version - weekly duplicates two ways with set-asides first (one person per event, a shared mailbox), stale leads by tier and age (defaults 14/30/60 days, the business's own replace them), a quarterly field-fill audit (placeholders count empty, dead under 5%, a drop of 20 points on an important field is a broken intake), a watched test duplicate, lists capped with the rest counted, an append-only log that opens every report with top-tier leads waiting and duplicate groups open and their change, flag precision over reviewed groups only; changes nothing"
+    - "1.0: First version - weekly duplicates two ways with set-asides first (one person per event, a shared mailbox), stale leads by tier and age (defaults 14/30/60 days, the business's own replace them), a quarterly field-fill audit (placeholders count empty, dead under 5%, a drop of 20 points on an important field is a broken intake), a watched test duplicate, lists capped with the rest counted, fill of new records against older ones where the export has a created date, an append-only log that opens every report with top-tier leads waiting and duplicate groups open and their change, flag precision over reviewed groups only, metric declarations for the holding agent, the answer in the person's words with the figures unchanged; changes nothing"
 ---
 
 # Lead hygiene
@@ -35,7 +35,7 @@ Keep a list of leads clean enough to sell from. Each run reads the list, counts 
 | `mark <id,id> confirmed\|namesake\|not-duplicate\|merged` | a person's verdict on one listed group, appended to the log; nothing else |
 | `status` | the log's figures (runs, the two numbers, precision, last two quarters) and stop |
 
-The first useful result needs nothing connected: a pasted export gives the weekly lists and this quarter's fill rates in one reading.
+The first useful result needs nothing connected: a pasted export gives the weekly lists and this quarter's fill rates in one reading (on the first run, Step 2 runs `fields` on the same export too).
 
 ## State
 
@@ -74,18 +74,18 @@ python3 "$H" weekly --export lead-hygiene/export-<date>.csv --settings lead-hygi
 3. **Stale, strictly older than the threshold:** top-tier leads still new (listed first: a person decides who calls each); then any other lead still new (a person assigns or re-verifies); then contacted leads with no activity (stop sending or re-verify, never delete).
 4. **The test duplicate:** a known duplicate the business keeps on purpose (settings `test_duplicate`) must be found every run. Missing, with no merge of it in the log → the report opens with **the check is broken** and the duplicate list is not to be trusted. Found → it proves the rules ran, not that nothing was missed.
 
-Quarterly:
+Quarterly, and on the first run (the log holds no `fields` line yet) on the same export right after `weekly`, its result appended to the same answer:
 
 ```bash
 python3 "$H" fields --export lead-hygiene/export-<date>.csv --settings lead-hygiene/settings.json \
   --log lead-hygiene/log.jsonl --today <date> --md > lead-hygiene/<date>-fields.md
 ```
 
-Fill rate per field, a placeholder (`n/a`, `-`, `test`, `unknown`, …) counted empty. Under **5%** filled is a dead field. A drop of **20 points** or more against last quarter on a field the business calls important is a **broken intake** (the business's own threshold replaces the 20). Last quarter comes from the log, or from `--last-export <older csv>`, or from a pasted table with `--fill-table <csv>` (columns: field, this quarter, last quarter). With none of them, this audit is the baseline. A drop on a field nobody named important is shown, never called broken. A person decides whether a field goes.
+Fill rate per field, a placeholder (`n/a`, `-`, `test`, `unknown`, …) counted empty. Under **5%** filled is a dead field. A drop of **20 points** or more against last quarter on a field the business calls important is a **broken intake** (the business's own threshold replaces the 20). Last quarter comes from the log, or from `--last-export <older csv>`, or from a pasted table with `--fill-table <csv>` (columns: field, this quarter, last quarter). With none of them, this audit is the baseline. Where the export has a created date, the fill rate of records created in the last 91 days is set beside the older ones: an important field that arrives 20 points emptier in new records is reported as a likely broken intake now, even with no last quarter to compare. A drop on a field nobody named important is shown, never called broken. A person decides whether a field goes.
 
 ### Step 3 — Write the answer
 
-The answer is the dated markdown the script printed, read once against the request, and sent as is: the first lines say what to act on (a broken check, the top-tier list, or a broken intake), then the two numbers and their change, then the lists. Each list is capped (25 rows by default), top tier and oldest first; the rest is a count and next week's batch. Every duplicate group carries the note that a merge may not be undoable, so take a snapshot first.
+The dated markdown the script printed is the record and is kept as written. The answer to the person is built from it: the first lines say what to act on (a broken check, the top-tier list, or a broken intake), then the two numbers and their change, then the lists. If the agent holds a profile of the person or the business (their terms, their language, how they like to be spoken to), the answer uses their words: "prospects" for leads, their name for a tier, their language. The words change, never the figures, the row ids, the thresholds used, what is not checked, or the line that a person makes every change. Each list is capped (25 rows by default), top tier and oldest first (a duplicate group holding a top-tier lead comes first, then the group with the oldest record); the rest is a count and next week's batch. Every duplicate group carries the note that a merge may not be undoable, so take a snapshot first.
 
 If the request asks to merge, assign, delete or clean the list, answer with the lists and one plain line: *a person does that, in the business's own system; this check changes nothing.* Record a person's verdict on a group only through `mark`.
 
@@ -94,6 +94,8 @@ Thresholds for deliverability (bounce or spam rates) are not part of this check.
 ### Step 4 — Report
 
 If `mcp__trinity__report` is available, publish the weekly or quarterly markdown: `report_type: "lead_hygiene.weekly"` or `"lead_hygiene.fields"`, `display_hint: "markdown"`, `payload: {markdown: <the file>}`, title the first line after the heading. Skip silently when the tool is absent or refuses; never retry.
+
+**Metrics for the agent that holds this skill.** A skill has no `template.yaml`; the agent that holds it declares the two outcome numbers in its own `metrics:` and records them after each weekly run from the script's JSON (`outcome`): `top_tier_waiting` (gauge, lower is better: top-tier leads still new past their threshold), `duplicates_open` (gauge, lower is better: duplicate groups open at the end of the week), and the counter-number `flag_precision_pct` (percentage: groups a person confirmed over groups a person reviewed). Recorded only when the platform offers `mcp__trinity__record_metrics` and the metrics are declared; otherwise the log holds them.
 
 **Scheduling note for the agent that holds this skill:** weekly and quarterly runs start off the hour and away from other start-of-month jobs (a long run at a busy time can be refused).
 
