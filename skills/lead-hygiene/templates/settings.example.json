@@ -1,0 +1,17 @@
+{
+  "_read_me": "Copy to lead-hygiene/settings.json in the agent's workspace and change what differs for this business. Every key is optional; a missing key keeps the default shown here. Thresholds are the defaults of the method, not findings about any business.",
+  "top_tier": ["A"],
+  "new_status": ["new"],
+  "contacted_status": ["contacted"],
+  "top_tier_days": 14,
+  "new_days": 30,
+  "contacted_days": 60,
+  "cap": 25,
+  "dead_below_pct": 5,
+  "drop_points": 20,
+  "important_fields": [],
+  "placeholders": ["n/a", "na", "-", "--", "none", "null", "test", "unknown", "tbd", "?", "x"],
+  "test_duplicate": null,
+  "columns": {},
+  "reply_activity_types": ["reply", "replied", "meeting", "call held", "demo"]
+}

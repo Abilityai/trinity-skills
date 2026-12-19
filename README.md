@@ -33,6 +33,7 @@ Each skill is a directory under `skills/<name>/` with a `SKILL.md` carrying the 
 | `document-extractor` | 1.1 | library | Extracts key information from documents (PDFs, images, text files) in a folder and creates structured markdown summaries with the same filen |
 | `epub-chapter-extractor` | 1.1.2 | library | Extract all chapters from an EPUB file into separate markdown files |
 | `file-indexer` | 1.1 | library | Generate a comprehensive file system index with directory tree, file sizes, and modification dates |
+| `lead-hygiene` | 1.0 | library | Check a business's list of leads and hand a person short dated lists to act on - duplicates found two ways (the same address; the same compa |
 
 ### project-management
 
