@@ -5,6 +5,7 @@
   reviewlog.py --log … escape --change <id> --what "<the defect found after merge>"
   reviewlog.py --log … baseline --defects-per-month <n|unknown> --minutes-per-change <n|unknown> --source "<who said it>"
   reviewlog.py --log … stats
+  reviewlog.py --log … lessons [--last 20]
 
 The file is opened for appending only. Nothing here rewrites, sorts or trims it.
 """
@@ -53,6 +54,8 @@ def main():
     b.add_argument("--defects-per-month", required=True); b.add_argument("--minutes-per-change", required=True)
     b.add_argument("--source", required=True)
     sub.add_parser("stats")
+    ls = sub.add_parser("lessons")
+    ls.add_argument("--last", type=int, default=20)
     x = ap.parse_args()
     recs = read(x.log)
     if x.cmd == "add":
@@ -69,6 +72,15 @@ def main():
             return 0
         append(x.log, {"kind": "baseline", "ts": now(), "defects_per_month": x.defects_per_month,
                        "minutes_per_change": x.minutes_per_change, "source": x.source})
+    elif x.cmd == "lessons":
+        rows = [r for r in recs if r.get("kind") == "review" and r.get("lesson")]
+        esc = [r for r in recs if r.get("kind") == "escape"]
+        for r in rows[-x.last:]:
+            print(f"{r['ts'][:10]} {r['level']} {r['change']}: {r['lesson']}")
+        for r in esc[-x.last:]:
+            print(f"{r['ts'][:10]} ESCAPED after a {r.get('review_level')} review, {r['change']}: {r['what']}")
+        if not rows and not esc:
+            print("no lessons recorded yet")
     else:
         rev = [r for r in recs if r.get("kind") == "review"]
         esc = [r for r in recs if r.get("kind") == "escape"]

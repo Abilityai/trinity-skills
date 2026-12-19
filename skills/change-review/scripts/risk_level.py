@@ -34,8 +34,8 @@ HIGH_WORDS = {
     "infrastructure": ["deploy", "deployment", "deployments", "infra", "infrastructure", "provisioning", "release", "releases"],
     "data structure or migration": ["migration", "migrations", "migrate", "schema", "schemas"],
 }
-DEP_NAMES = ["requirements", "constraints", "dependencies", "deps", "package", "packages", "lockfile"]
-LOCK = ["*.lock", "*-lock.*", "*.lock.*", "*.sum"]
+DEP_NAMES = ["requirements", "constraints", "dependencies", "deps", "package", "packages", "lockfile", "pom", "vendor"]
+LOCK = ["*.lock", "*-lock.*", "*.lock.*", "*.sum", "*.mod", "*.toml", "*.gradle", "*.gradle.kts", "*.csproj", "*.fsproj", "*.vbproj", "*.gemspec", "*.cabal", "*.nuspec", "*.podspec"]
 DATA_EXT = ["*.sql", "*.ddl"]
 SECRET = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
@@ -50,13 +50,15 @@ def match(path, globs):
 
 
 def segments(path):
-    return [s for s in re.split(r"[/._\-]", path.lower()) if s]
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", path)
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", spaced)
+    return [s for s in re.split(r"[/._\-\s]", spaced.lower()) if s]
 
 
 def is_manifest(path):
     base = path.rsplit("/", 1)[-1]
     stem = base.split(".", 1)[0].lower()
-    return match(path, LOCK) or any(stem.startswith(w) for w in DEP_NAMES) or base.lower().endswith(".toml")
+    return match(path, LOCK) or any(stem == w or stem.startswith(w + "-") or stem.startswith(w + "_") or (w in ("requirements", "constraints", "dependencies") and stem.startswith(w)) for w in DEP_NAMES)
 
 
 def classify(path, team_high, team_low):
@@ -82,7 +84,7 @@ def classify(path, team_high, team_low):
     structural = [w for w in why if w not in ("sign-in and sessions", "credentials and secrets", "access rules", "outside input")]
     if match(path, TEST) and not structural:
         return "low", ["test"]
-    if match(path, LOW) and not structural and not any(stem.startswith(w) for w in DEP_NAMES):
+    if match(path, LOW) and not structural:
         return "low", ["prose"]
     if why:
         return "high", why
@@ -95,7 +97,12 @@ def read_rules(path):
     high, low, split = [], [], 400
     if not path:
         return high, low, split, False
-    for line in open(path, encoding="utf-8", errors="replace"):
+    try:
+        lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+    except OSError:
+        print(f"team rules: {path} could not be read; the defaults apply")
+        return high, low, split, False
+    for line in lines:
         line = line.split("#", 1)[0].strip()
         if ":" not in line:
             continue
@@ -194,6 +201,11 @@ SELF_TEST = [
     ("app/x.py (+300 -200)", "", 0, "ordinary", "size: over"),
     ("app/x.py (+9 -0)", "--- a/app/x.py\n+++ b/app/x.py\n@@ -1,0 +1,9 @@\n+a\n... [output truncated: 1 of 9 lines shown]\n", 3, "ordinary", "CUT-OFF"),
     ("docs/auth.md (+3 -0)", "", 0, "low", "LEVEL low"),
+    ("src/AuthManager.ts (+2 -1)", "", 0, "high", "sign-in and sessions"),
+    ("services/billing/go.mod (+1 -0)", "", 0, "high", "dependency manifest"),
+    ("modules/api/pom.xml (+3 -1)", "", 0, "high", "dependency manifest"),
+    ("lib/Gemfile (+1 -0)", "", 0, "high", "a build or tooling file"),
+    ("requirements-dev.txt (+1 -0)", "", 0, "high", "dependency manifest"),
 ]
 
 

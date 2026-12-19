@@ -33,7 +33,7 @@ Decide whether one proposed code change is fit to merge, and say why, in a form 
 | `/change-review` with a diff (or a file list and diff) and the request in the message, or `paste` | review what was pasted: the first useful result with nothing connected |
 | `/change-review <change reference>` | read the change, its file list and its request through the code host this agent holds a connection for, then review it |
 | `escape <change> "<what broke>"` | a person reports a defect found after merge in a reviewed change: append it to the log and stop |
-| `status` | print the log's figures (reviews by verdict and level, defects found after merge in the last 30 days and the level they were reviewed at, minutes per change, the baseline) and stop |
+| `status` | print the log's figures and stop: `python3 "${CLAUDE_SKILL_DIR}/scripts/reviewlog.py" --log reviews/log.jsonl stats` (reviews by verdict and level, defects found after merge in the last 30 days and the level they were reviewed at, a person's minutes per change, the baseline) |
 
 ## State
 
@@ -63,6 +63,12 @@ The level is set by the script, from the file names, before anything is read. It
 ### Step 1 — Read the rules and the change
 
 1. Read `reviews/rules.md` with your read tool. Missing → copy `${CLAUDE_SKILL_DIR}/templates/review-rules.md` there and go on with the defaults; say once at the end that the team can fill it.
+   Read what earlier reviews taught, and the defects that got past them, before looking at the change:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/reviewlog.py" --log reviews/log.jsonl lessons --last 20
+```
+
 2. Get the change and the request it answers:
    - **pasted:** take the diff, the file list and the request from the message as given;
    - **by reference:** read them through the code host connection this agent holds. No connection, or the read failed → stop with `Cannot read the change: <the error in its own words>. Paste the diff, the file list and the request.`
