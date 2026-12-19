@@ -17,22 +17,26 @@ the review goes on, but nothing it did not see can be approved.
 """
 import argparse, fnmatch, re, sys
 
-LOW = ["*.md", "*.rst", "*.adoc", "docs/*", "doc/*", "LICENSE*", "CHANGELOG*", "AUTHORS*", "*.txt"]
+# The defaults name no tool or vendor: they are generic words and file shapes.
+# A team adds the paths of its own tools with "high:" lines in its rules file.
+LOW = ["*.md", "*.rst", "*.adoc", "docs/*", "doc/*", "*/docs/*", "LICENSE*", "CHANGELOG*", "AUTHORS*", "*.txt"]
 TEST = ["tests/*", "test/*", "*/tests/*", "*/test/*", "*__tests__*", "test_*", "*/test_*", "*_test.*", "*.test.*", "*.spec.*", "spec/*"]
-HIGH_WORDS = ["auth", "login", "signin", "sign_in", "session", "password", "passwd", "oauth", "token",
-              "credential", "secret", "permission", "acl", "rbac", "crypto", "parser", "deserial",
-              "upload", "webhook"]
-MANIFEST = ["package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "requirements*.txt",
-            "constraints*.txt", "Pipfile", "Pipfile.lock", "pyproject.toml", "poetry.lock", "uv.lock",
-            "setup.py", "setup.cfg", "go.mod", "go.sum", "Cargo.toml", "Cargo.lock", "Gemfile",
-            "Gemfile.lock", "composer.json", "composer.lock", "pom.xml", "build.gradle*", "*.csproj",
-            "packages.config", "mix.exs", "mix.lock"]
-BUILD = ["Makefile", "*.mk", "Dockerfile*", "*.dockerfile", "docker-compose*", "Jenkinsfile",
-         ".github/*", ".gitlab-ci.yml", ".circleci/*", ".buildkite/*", "ci/*", ".ci/*",
-         ".pre-commit-config.yaml", ".husky/*", "*.bazel", "BUILD", "WORKSPACE", "CODEOWNERS"]
-INFRA = ["*.tf", "*.tfvars", "terraform/*", "infra/*", "infrastructure/*", "deploy/*", "k8s/*",
-         "kubernetes/*", "helm/*", "charts/*", "ansible/*"]
-DATA = ["*migrations/*", "*migrate/*", "*.sql", "schema.*", "*/schema.*", "*.prisma", "*alembic/*"]
+HIGH_WORDS = {
+    "sign-in and sessions": ["auth", "authn", "authz", "authentication", "authorization", "login", "logins",
+                             "signin", "signon", "sso", "session", "sessions", "password", "passwords", "passwd", "mfa", "otp"],
+    "credentials and secrets": ["token", "tokens", "credential", "credentials", "secret", "secrets", "keys",
+                                "keystore", "crypto", "cipher", "encryption", "certs", "certificates"],
+    "access rules": ["permission", "permissions", "acl", "acls", "rbac", "roles", "policy", "policies", "access"],
+    "outside input": ["parser", "parsers", "parse", "deserialize", "deserializer", "upload", "uploads",
+                      "webhook", "webhooks", "import", "imports", "ingest", "callback", "callbacks"],
+    "the build and its guards": ["ci", "workflows", "pipeline", "pipelines", "build", "builds", "hooks",
+                                 "githooks", "lint", "linting", "guard", "guards"],
+    "infrastructure": ["deploy", "deployment", "deployments", "infra", "infrastructure", "provisioning", "release", "releases"],
+    "data structure or migration": ["migration", "migrations", "migrate", "schema", "schemas"],
+}
+DEP_NAMES = ["requirements", "constraints", "dependencies", "deps", "package", "packages", "lockfile"]
+LOCK = ["*.lock", "*-lock.*", "*.lock.*", "*.sum"]
+DATA_EXT = ["*.sql", "*.ddl"]
 SECRET = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"""(?i)\b\w*(secret|token|passw(or)?d|key|credential)\w*["']?\s*[:=]\s*["'][^"'\s]{12,}["']"""),
@@ -49,27 +53,39 @@ def segments(path):
     return [s for s in re.split(r"[/._\-]", path.lower()) if s]
 
 
+def is_manifest(path):
+    base = path.rsplit("/", 1)[-1]
+    stem = base.split(".", 1)[0].lower()
+    return match(path, LOCK) or any(stem.startswith(w) for w in DEP_NAMES) or base.lower().endswith(".toml")
+
+
 def classify(path, team_high, team_low):
+    segs = segments(path)
+    base = path.rsplit("/", 1)[-1]
+    stem = base.split(".", 1)[0].lower()
     why = []
-    if match(path, MANIFEST):
-        why.append("dependency manifest")
-    if match(path, BUILD):
-        why.append("the build or its guards")
-    if match(path, INFRA):
-        why.append("infrastructure")
-    if match(path, DATA):
+    if is_manifest(path):
+        why.append("dependency manifest or lock file")
+    if "/" not in path and not match(path, LOW) and not match(path, TEST):
+        why.append("a root file: the build, dependencies or tooling")
+    if "." not in base and base.lower().endswith("file") and base != "file":
+        why.append("a build or tooling file")
+    if base.startswith(".") or any(p.startswith(".") and p not in (".", "..") for p in path.split("/")[:-1]):
+        why.append("a tooling folder or file")
+    if match(path, DATA_EXT):
         why.append("data structure or migration")
-    hit = [w for w in HIGH_WORDS if any(s == w or s.startswith(w) for s in segments(path))]
-    if hit:
-        why.append("risky path word: " + ", ".join(hit))
+    for label, words in HIGH_WORDS.items():
+        if any(s_ in words for s_ in segs) and label not in why:
+            why.append(label)
     if match(path, team_high):
         why.append("the team's rules: high")
+    structural = [w for w in why if w not in ("sign-in and sessions", "credentials and secrets", "access rules", "outside input")]
+    if match(path, TEST) and not structural:
+        return "low", ["test"]
+    if match(path, LOW) and not structural and not any(stem.startswith(w) for w in DEP_NAMES):
+        return "low", ["prose"]
     if why:
         return "high", why
-    if match(path, TEST):
-        return "low", ["test"]
-    if match(path, LOW) and not match(path, ["requirements*.txt", "constraints*.txt"]):
-        return "low", ["prose"]
     if match(path, team_low):
         return "low", ["the team's rules: low"]
     return "ordinary", ["code"]
@@ -165,7 +181,44 @@ def parse_list(text):
     return files
 
 
+SELF_TEST = [
+    # (file list, diff, expected exit, expected level or None, expected text in output)
+    ("", "", 2, None, "UNREADABLE"),
+    ("README.md (+1 -1)", "--- a/README.md\n+++ b/README.md\n@@ -1,1 +1,1 @@\n-intall\n+install\n", 0, "low", "LEVEL low"),
+    ("author/profile.py (+1 -0)", "", 0, "ordinary", "LEVEL ordinary"),
+    ("app/auth/session.py (+1 -1)", "", 0, "high", "sign-in and sessions"),
+    ("db/migrations/0001_drop.sql (+1 -0)", "", 0, "high", "data-structure extra check: yes"),
+    (".ci/pipeline.yml (+1 -1)", "", 0, "high", "LEVEL high"),
+    ("package.json (+1 -0)", "--- a/package.json\n+++ b/package.json\n@@ -1,0 +1,1 @@\n+  \"left-padder-x\": \"0.0.1\",\n", 0, "high", "added lines in dependency manifests: 1"),
+    ("src/config.js (+1 -0)", "--- a/src/config.js\n+++ b/src/config.js\n@@ -1,0 +1,1 @@\n+const MAPS_KEY = \"abcd1234efgh5678ijkl\";\n", 0, "ordinary", "credential-looking added lines: 1"),
+    ("app/x.py (+300 -200)", "", 0, "ordinary", "size: over"),
+    ("app/x.py (+9 -0)", "--- a/app/x.py\n+++ b/app/x.py\n@@ -1,0 +1,9 @@\n+a\n... [output truncated: 1 of 9 lines shown]\n", 3, "ordinary", "CUT-OFF"),
+    ("docs/auth.md (+3 -0)", "", 0, "low", "LEVEL low"),
+]
+
+
+def self_test():
+    import os, subprocess, tempfile
+    bad = 0
+    with tempfile.TemporaryDirectory() as d:
+        for i, (fl, df, code, level, text) in enumerate(SELF_TEST):
+            lf, dfp = os.path.join(d, f"l{i}"), os.path.join(d, f"d{i}")
+            open(lf, "w").write(fl)
+            args = [sys.executable, os.path.abspath(__file__), "--files", lf]
+            if df:
+                open(dfp, "w").write(df); args += ["--diff", dfp]
+            r = subprocess.run(args, capture_output=True, text=True)
+            ok = r.returncode == code and text in r.stdout and (level is None or f"LEVEL {level}" in r.stdout)
+            if not ok:
+                bad += 1
+                print(f"SELF-TEST FAIL case {i}: wanted exit {code}, level {level}, '{text}'; got exit {r.returncode}: {r.stdout[:200]!r}")
+    print(f"SELF-TEST {'OK' if not bad else 'FAILED'} {len(SELF_TEST) - bad}/{len(SELF_TEST)}")
+    return 1 if bad else 0
+
+
 def main():
+    if "--self-test" in sys.argv:
+        return self_test()
     ap = argparse.ArgumentParser()
     ap.add_argument("--diff")
     ap.add_argument("--files")
@@ -220,7 +273,7 @@ def main():
     for p, l in secrets:
         masked = re.sub(r"([A-Za-z0-9+/_-]{4})[A-Za-z0-9+/_=-]{8,}", lambda m: m.group(1) + "…", l.strip())
         print(f"  {p}: {masked[:160]}")
-    deps = [(p, l) for p, l in added if match(p, MANIFEST) and l.strip()]
+    deps = [(p, l) for p, l in added if is_manifest(p) and l.strip()]
     print(f"added lines in dependency manifests: {len(deps)}")
     for p, l in deps[:40]:
         print(f"  {p}: {l.strip()[:120]}")

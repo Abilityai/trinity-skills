@@ -45,7 +45,7 @@ def main():
     a = sub.add_parser("add")
     a.add_argument("--change", required=True); a.add_argument("--level", required=True, choices=["low", "ordinary", "high", "none"])
     a.add_argument("--verdict", required=True, choices=VERDICTS); a.add_argument("--findings", type=int, required=True)
-    a.add_argument("--ran", required=True, choices=["run", "read", "none"]); a.add_argument("--minutes", type=float)
+    a.add_argument("--ran", required=True, choices=["run", "read", "none"]); a.add_argument("--minutes", type=float, help="a person's review minutes, only when given; never this agent's run time")
     a.add_argument("--lesson", default="")
     e = sub.add_parser("escape")
     e.add_argument("--change", required=True); e.add_argument("--what", required=True)
