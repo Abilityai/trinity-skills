@@ -9,10 +9,11 @@ requires:
   env: [ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID, PLAYWRIGHT_DIR, GEMINI_API_KEY]
   binaries: [node, python3, ffmpeg]
 metadata:
-  version: "1.27"
+  version: "1.28"
   created: 2026-07-15
   author: Ability.ai
   changelog:
+    - "1.28: Two fallbacks where a tool is absent, nothing else changed when tools are present. Step 1 looks for yt-dlp before running it; without it the person is asked for the video file, and a run with nobody to ask says the reference was not decoded and designs without it, never from a description. Step 10 no longer names a publishing skill the library does not hold: a skill that deploys the product's site is used if the workspace has one, otherwise the component is handed over and the film is said to be not deployed. Provenance in the body and reference.md no longer names the platform the early films were made for. requires: unchanged"
     - "1.27: Rigs fixed at the source instead of documented as traps, borrowing from the video-essay engine. shoot-beats.js seeks through the film's seek hook (exact) and names frames to the hundredth of a second - the scrub-click drift and the integer-second overwrite are gone. New check-film.js sweeps the whole film and reports a seek() that does not paint synchronously (the stale-frame export trap), near-empty stretches and long stills. voice-film.py - clip cache keyed on content alone (inserting a line no longer re-bills and re-rolls every later line; old caches still hit), music level designed from the narration times instead of a sidechain compressor (which pumped, and at default gain did nothing), loudness measured on every render with --lufs to master. New audit-audio.py - a Gemini listening pass for what measurement cannot catch (clipped words, end-of-line clicks, pumping). Storyboard step gains a cut list, reading time, a change-rate rule and a go-ahead on the captions before the build"
     - "1.26: Promoted to the public trinity-skills library — declared requires:/argument-hint, documented cold-start behavior for the optional ElevenLabs keys (the film itself needs no credentials; only the Step 11 voiced export does), skill-relative script paths, sibling-skill references made optional, and build provenance genericized for a public repo"
     - "1.25: WSC caption-band trap (multi-agent concepts film): the caption-safe world-y rule (cy + (0.79-0.5)/z) ignores the world-scale inset (WSC 0.875), so bottom-row structures thought cropped at z 1.2-1.4 render straight under the captions in every mildly-zoomed shot; fix = include WSC in the safe-y math, or focus-dim the bottom row during chapters where it is furniture (reference.md → Layout traps)"
@@ -189,6 +190,10 @@ and changed a headline number from 0.194 to 0.195.
 
 Never design against a *description* of a reference. Get the artifact.
 
+First look for the downloader: `command -v yt-dlp`. If it is not installed, ask the person
+for the video file itself. With nobody to ask (a scheduled or headless run), say in the result
+that the reference was not decoded and design without it, never from a description of it.
+
 ```bash
 yt-dlp -o ref.mp4 "<url>"                                   # X/social links often block WebFetch
 ffmpeg -i ref.mp4 -vf "fps=1/2,scale=520:520,tile=4x5" sheet.png   # contact sheet of the arc
@@ -293,7 +298,9 @@ lands where you click**.
 
 ### Step 10 — Ship (only if asked)
 
-Invoke `/publish-site`. Deploy **source only**; don't bundle a data refresh into a component
+Publish with a skill that deploys the product's site from its repository, if the workspace
+holds one (Composes). If it holds none, hand over the built component and say plainly that the
+film is not deployed. Deploy **source only**; don't bundle a data refresh into a component
 deploy — it muddies rollback. Verify the live page by driving it, not by curling for a 200.
 
 ### Step 11 — Export a voiced video (only if asked)
@@ -329,7 +336,7 @@ python3 scripts/voice-film.py narration.json --film film_silent.mp4 \
 python3 scripts/audit-audio.py film_voiced.mp4
 ```
 
-Rules that make this work (paid for on the Trinity export — details in `reference.md` →
+Rules that make this work (paid for on a platform explainer's export — details in `reference.md` →
 *Voiced export*):
 
 - **Freeze the source first.** Copy the film to a working path and hash it before/after the
